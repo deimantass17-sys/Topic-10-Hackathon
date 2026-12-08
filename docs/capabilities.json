@@ -1,0 +1,53 @@
+{
+  "contract": "0.2.107",
+  "db": {
+    "rules": [
+      {
+        "path": "profiles",
+        "read": "interact",
+        "write": "owner"
+      },
+      {
+        "path": "profiles/{self}",
+        "read": "interact",
+        "write": "interact"
+      },
+      {
+        "path": "msgs",
+        "read": "interact",
+        "write": "owner"
+      },
+      {
+        "path": "msgs/{self}",
+        "read": "interact",
+        "write": "interact"
+      },
+      {
+        "path": "groups",
+        "read": "interact",
+        "write": "interact"
+      },
+      {
+        "path": "gchat",
+        "read": "interact",
+        "write": "interact"
+      },
+      {
+        "path": "data/users/{self}",
+        "write": "interact"
+      }
+    ]
+  },
+  "room": {
+    "topics": {
+      "hello": "interact",
+      "ping": "interact"
+    }
+  },
+  "sample": {},
+  "user": {
+    "scopes": [
+      "profile"
+    ]
+  }
+}

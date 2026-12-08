@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Between the Lines</title>
+<meta name="claude:search" content="A team chat app for international colleagues: people sign in, set their nationality and cultural identity, and message each other directly. Phrases in incoming messages that could be read differently across cultures get highlighter-pen marks; tap one to see what the sender likely means, how it may land for you, and reply ideas. Drafts are checked against the recipient's style before sending. Cross-cultural feedback coach, messenger.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, calm and friendly, like a shipped messenger
+   IDEA a colleague's message with a highlighter pen and margin notes from a cultural coach
+   PICTURE the live chat itself, phrases marked in four highlighter colours; a style-gap meter beside it
+   COLOUR white ground, near-black ink sidebar, highlighter yellow, cyan, lime and pink, one marker-blue accent
+   TYPE Figtree throughout, weight contrast for hierarchy
+   LAYOUT laptop: people | chat | coach panel; 720px: people | chat, panel slides over; phone: people strip, chat, panel as bottom sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151c);--ink:light-dark(#141925,#eceff4);--mute:light-dark(#5a6171,#a2a9b7);--line:light-dark(#e5e7ec,#2a2f3b);--bub:light-dark(#f0f2f5,#1f2430);--mine:light-dark(#141925,#2f55ff);--panel:light-dark(#f6f7f9,#171b24);--acc:light-dark(#2343ff,#8ea2ff);--side:#0d131d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.f-direct{--c:#ffe14a}.f-indirect{--c:#8fe2f6}.f-warm{--c:#b6ef7a}.f-tone{--c:#ffb1d6}.f-ai{--c:#d6c8ff}
+mark.hl{color:#111;background:var(--c);border-radius:.4em .15em .45em .2em;padding:.06em .18em;box-decoration-break:clone;-webkit-box-decoration-break:clone;cursor:pointer}
+mark.hl.s2{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--c) 40%,#000)}
+mark.hl.on{outline:2px solid var(--ink);outline-offset:1px}
+.fl{display:inline-block;width:22px;height:15px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.18);vertical-align:-2px;flex:none}
+.fl-DE{background:linear-gradient(#000 33.3%,#dd0000 0 66.6%,#ffce00 0)}.fl-LT{background:linear-gradient(#fdb913 33.3%,#006a44 0 66.6%,#c1272d 0)}.fl-ES{background:linear-gradient(#aa151b 25%,#f1bf00 0 75%,#aa151b 0)}.fl-JP{background:radial-gradient(circle 4.4px at 50% 50%,#bc002d 96%,#fff 100%)}.fl-US{background:linear-gradient(90deg,#3c3b6e 42%,transparent 0) top left/100% 54% no-repeat,repeating-linear-gradient(#b22234 0 7.7%,#fff 0 15.4%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:272px minmax(0,1fr) 380px;height:100%}
+.side{background:var(--side);color:#e7ecf3;display:flex;flex-direction:column;overflow-y:auto}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 18px 14px}
+.logo{font-weight:800;font-size:21px;letter-spacing:-.02em;line-height:1.1;margin:0;color:#fff}
+.logo span{background:linear-gradient(transparent 55%,#ffe14a 55% 88%,transparent 88%)}
+.mini{display:none;align-items:center;gap:8px;background:#1c2533;border:0;border-radius:999px;padding:6px 12px 6px 8px;font-size:14px;color:#fff;min-height:40px}
+.side .me{margin:4px 12px 14px;padding:14px;border-radius:14px;background:#182130}
+.side .me .lab{font-size:13px;color:#9aa6b8;margin:0 0 8px}
+.side .me .who{display:flex;gap:12px;align-items:center}
+.side .me b{display:block;font-size:16px}
+.side .me .nat{font-size:14px;color:#c9d2de;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.side .me .note{font-size:13px;color:#9aa6b8;margin:8px 0 0}
+.edit{margin-top:12px;width:100%;min-height:40px;border-radius:10px;border:1px solid #33415a;background:transparent;color:#fff;font-weight:600}
+.edit:hover{background:#223047}
+.av{width:42px;height:42px;border-radius:50%;background:var(--c,#5869ff);color:#fff;font-weight:700;display:grid;place-items:center;position:relative;flex:none}
+.av .on{position:absolute;left:-1px;top:-1px;width:12px;height:12px;border-radius:50%;background:#2fbf71;border:2px solid var(--side)}
+.head .av .on{border-color:var(--bg)}.onl{color:#1f9d5c;font-weight:600}
+.relsel{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);white-space:nowrap}.relsel select{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 12px;cursor:pointer}
+.relbox{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px;font-size:14px}.relbox p{margin:4px 0 0!important}
+.reltip{margin:6px 0 0;color:var(--mute)}
+.av.gav{border-radius:12px;font-size:14px}
+.lh{font-size:13px;color:#9aa6b8;font-weight:600;padding:8px 12px 4px;list-style:none}
+.gwho{font-size:13px;font-weight:700;margin:6px 6px 3px;display:flex;gap:6px;align-items:center}.gwho span{color:var(--mute);font-weight:500}
+@media(max-width:760px){.lh{display:none}.gnli{flex:none;align-self:center}.gnli .edit{margin:0!important;width:auto!important;padding:0 14px;white-space:nowrap}}
+.coach .from{font-weight:500;color:var(--mute);font-size:13px}
+.dbar{background:#ffe14a;color:#111;font-size:14px;padding:8px clamp(14px,3vw,28px);line-height:1.4}.dbar[hidden]{display:none}.dbar a{color:#111;font-weight:700}
+.demomode .invli{display:none}.dtag{display:inline-block;font-size:11px;font-weight:700;background:#ffe14a;color:#111;border-radius:5px;padding:0 6px;margin-left:6px;vertical-align:1px;line-height:1.6}.head .dtag{margin:0 4px 0 0}.typ{color:var(--acc);font-weight:700}
+.typing{display:flex;gap:5px;padding:14px 16px;background:var(--bub);border-radius:18px;align-self:flex-start;margin-bottom:12px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:bl 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.av .fl{position:absolute;right:-5px;bottom:-2px;width:19px;height:13px}
+.sh{font-size:13px;color:#9aa6b8;margin:4px 20px 6px;font-weight:600}
+.clist{list-style:none;margin:0;padding:0 8px 12px}
+.ci{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;color:inherit;padding:10px;border-radius:12px;min-height:60px}
+.ci:hover{background:#151e2b}
+.ci.on{background:#1f2a3c}
+.ci .tx{flex:1;overflow:hidden}
+.ci b{font-weight:600;font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci .pv{display:block;font-size:13px;color:#93a0b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci.unread b,.ci.unread .pv{color:#fff;font-weight:700}
+.badge{background:#ffe14a;color:#111;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.empty-side{margin:4px 12px;padding:14px;border:1px dashed #33415a;border-radius:14px;font-size:14px;color:#c9d2de}
+.empty-side p{margin:0 0 8px}.empty-side p:last-child{margin:0}
+.sample{font-size:13px;color:#7f8ba0;padding:12px 20px 18px;margin:auto 0 0}
+</style>
+<div class="app">
+<aside class="side" aria-label="People">
+  <div class="brand"><h1 class="logo">Between the <span>Lines</span></h1><button class="mini" data-act="profile" id="mini"></button></div>
+  <div class="me" id="me"></div>
+  <p class="sh" id="sh">People</p>
+  <ul class="clist" id="clist"></ul>
+  <p class="sample">Only invited people can chat here. Messages are stored with this page, and everyone invited plus the owner could read them, so keep confidential details out.</p>
+</aside>
+
+<style>
+.main{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:12px;padding:14px clamp(14px,3vw,28px);border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:72px}
+.head .tx{flex:1 1 200px}
+.head h2{margin:0;font-size:19px;line-height:1.2;letter-spacing:-.01em}
+.head .sub{font-size:14px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute);white-space:nowrap}
+.ov{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:6px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+.ov:hover{border-color:var(--ink)}
+.msgs{flex:1;overflow-y:auto;padding:22px clamp(14px,3vw,32px) 8px;display:flex;flex-direction:column}
+.day{align-self:center;font-size:13px;color:var(--mute);margin:6px 0 14px}
+.row{display:flex;flex-direction:column;align-items:flex-start;max-width:min(580px,88%);margin-bottom:4px}
+.row.me{align-self:flex-end;align-items:flex-end}
+.bub{background:var(--bub);padding:10px 14px;border-radius:18px 18px 18px 6px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}
+.me .bub{background:var(--mine);color:#fff;border-radius:18px 18px 6px 18px}
+.row.pending .bub{opacity:.6}
+.meta{font-size:13px;color:var(--mute);margin:4px 6px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.meta .n{font-weight:600;color:var(--ink)}
+.lnk{background:none;border:0;padding:4px 2px;font-size:13px;font-weight:600;color:var(--acc);display:none}
+.ai .lnk{display:inline}
+.gapnote{display:grid;gap:2px;text-align:left;margin:6px 0 0;max-width:100%;font-size:14px;line-height:1.45;background:color-mix(in srgb,#d6c8ff 30%,var(--bg));border:1px solid color-mix(in srgb,#9b7dff 45%,transparent);border-radius:12px;padding:8px 12px;color:var(--ink)}
+.gapnote b{font-weight:700}.gapnote small{color:var(--acc);font-weight:600;font-size:13px}
+.gapnote:hover{border-color:#9b7dff}
+.coach{margin:6px 0 0;width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;font-size:14px;line-height:1.5}
+.coach.warn{background:color-mix(in srgb,#ffe14a 14%,var(--bg));border-color:color-mix(in srgb,#d9b400 45%,transparent)}
+.coach .ch{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:4px}
+.coach .ch b{font-size:15px}.coach .gc{font-size:13px;font-weight:600;color:var(--mute)}.coach.warn .gc{color:light-dark(#8a5a00,#f0c24b)}
+.coach p{margin:6px 0 0}.coach .cl{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin-top:8px}
+.coach ul{margin:2px 0 0;padding-left:18px}.coach li{margin:2px 0}
+.coach .cm{margin-top:8px}.coach .cm .ml{font-size:13px}.coach .cm .ends{font-size:12.5px;gap:6px}
+.coach .cr{display:grid;gap:6px;margin-top:8px}.coach .rp{font-size:14px;padding:8px 10px}
+.coach .cmore{background:none;border:0;padding:8px 0 0;font-weight:700;color:var(--acc);font-size:13px}
+.gapnote.sn{background:color-mix(in srgb,#ffe14a 22%,var(--bg));border-color:color-mix(in srgb,#d9b400 50%,transparent)}.gapnote.sn:hover{border-color:#d9b400}
+.livebtn{display:none;align-items:center;gap:8px}.ai .livebtn{display:inline-flex}
+.livebtn i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.livebtn[aria-pressed=true]{border-color:#9b7dff}.livebtn[aria-pressed=true] i{background:#7c5cff;box-shadow:0 0 0 3px color-mix(in srgb,#7c5cff 25%,transparent)}
+.hello{margin:auto;max-width:420px;text-align:center;color:var(--mute);padding:20px}
+.hello h3{color:var(--ink);font-size:22px;letter-spacing:-.015em;margin:0 0 8px;line-height:1.2}
+.comp{border-top:1px solid var(--line);padding:10px clamp(12px,3vw,28px) 14px}
+.draft{font-size:14px;margin:0 0 8px}
+.draft:empty{display:none}
+.draft h3{font-size:13px;font-weight:700;margin:0 0 6px}
+.draft ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:150px;overflow-y:auto}
+.draft li{line-height:1.45}
+.draft .ok{color:var(--mute);margin:0}
+.sug{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--panel)}
+.sug p{margin:0 0 8px}
+.cf{display:flex;gap:8px;align-items:flex-end}
+.cf textarea{flex:1;resize:none;min-height:46px;max-height:140px;border:1px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--bg);font-size:16px;line-height:1.4}
+.cf textarea:focus{outline:none;border-color:var(--acc)}
+.send{min-width:72px;height:46px;border-radius:14px;border:0;background:var(--mine);color:#fff;font-weight:700;padding:0 16px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tools:empty{display:none}
+.tb{min-height:36px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px;font-weight:600;padding:4px 12px}
+.tb.aio{display:none}.ai .tb.aio{display:inline-block}
+.ro{font-size:14px;color:var(--mute);margin:0}
+</style>
+<main class="main" id="mainEl">
+  <div class="dbar" id="dbar" hidden><b>Demo mode.</b> Sample colleagues with scripted replies; nothing you type leaves your browser. <a href="https://claude.ai/artifact/MMEtPxu8Yo1ZTJWNXpVKkV" target="_blank" rel="noopener">Open the real team chat</a></div>
+  <header class="head" id="head"></header>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="comp" id="comp">
+    <div class="draft" id="draft"></div>
+    <form class="cf" id="cf">
+      <label for="ta" style="position:absolute;left:-9999px">Message</label>
+      <textarea id="ta" rows="1" placeholder="Write a message" maxlength="4000"></textarea>
+      <button class="send" id="sendBtn" type="submit">Send</button>
+    </form>
+    <div class="tools"><button class="tb aio" type="button" data-act="adapt" id="abtn">Adapt my draft with Claude</button></div>
+  </div>
+</main>
+
+<style>
+.panel{background:var(--panel);overflow-y:auto;padding:20px 22px 28px}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.ph h2{font-size:21px;line-height:1.15;letter-spacing:-.015em;margin:0}
+.ph .sub{font-size:14px;color:var(--mute);margin:4px 0 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px;line-height:1;display:none;flex:none}
+.back{border:0;background:none;padding:8px 0;font-weight:700;color:var(--acc);font-size:14px}
+.legend{display:flex;gap:16px;font-size:14px;margin:12px 0 6px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;border:2px solid var(--panel)}
+.dot.them{background:var(--c)}.dot.you{background:var(--ink)}
+.mr{padding:10px 0;border-bottom:1px solid var(--line)}
+.ml{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.ml b{font-weight:600}
+.gap{font-size:13px;color:var(--mute);white-space:nowrap}
+.gap.g2{color:#c0392b;font-weight:700}.gap.g1{color:light-dark(#9a6b00,#f0c24b);font-weight:600}
+.track{position:relative;height:16px;margin:8px 7px 4px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.track .seg{position:absolute;top:5px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.track .dot{position:absolute;top:1px;margin-left:-7px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.panel h3{font-size:15px;margin:22px 0 8px}
+.panel h4{font-size:14px;margin:18px 0 4px}
+.panel p{margin:0}
+.nl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.nb{width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
+.nb:hover{border-color:var(--ink)}
+.nb small{font-size:13px;color:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}
+.key span{display:flex;gap:6px;align-items:center}
+.key i{width:22px;height:12px;border-radius:4px 2px 5px 2px;background:var(--c)}
+.q{margin:6px 0 10px;font-size:19px;line-height:1.5;font-weight:500}
+.tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{background:var(--c);color:#111;font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px}
+.sev{font-size:13px;font-weight:600;color:var(--mute)}.sev.s2{color:#c0392b}
+.panel ul.tips{margin:4px 0 0;padding-left:20px}
+.panel ul.tips li{margin-bottom:4px}
+.replies{display:grid;gap:6px;margin-top:6px}
+.rp{text-align:left;border:1px dashed var(--acc);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.4}
+.rp:hover{background:color-mix(in srgb,var(--acc) 8%,var(--bg))}
+.rp small{display:block;font-size:13px;color:var(--acc);font-weight:600;margin-top:2px}
+.aib{display:none;margin-top:18px;width:100%;min-height:44px;border-radius:12px;border:0;background:var(--mine);color:#fff;font-weight:700}
+.ai .aib{display:block}
+.fine{font-size:13px;color:var(--mute);margin-top:22px!important;line-height:1.45}
+.err{color:#c0392b;font-size:14px}
+.scrim{display:none;position:fixed;inset:0;background:rgba(5,10,20,.45);z-index:15;border:0}
+@media(max-width:1099px){
+.app{grid-template-columns:240px minmax(0,1fr)}
+.main{border-right:0}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(400px,92vw);transform:translateX(105%);transition:transform .25s ease;z-index:20;box-shadow:-10px 0 30px rgba(0,0,0,.18)}
+.panel.open{transform:none}
+.scrim.on{display:block}
+.x{display:block}
+}
+@media(max-width:760px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.side{overflow:visible}
+.brand{padding:10px 14px 6px}
+.logo{font-size:18px}
+.mini{display:flex}
+.side .me,.sample,.sh{display:none}
+.clist{display:flex;gap:4px;overflow-x:auto;padding:0 10px 10px;scroll-snap-type:x mandatory}
+.clist li{flex:none;scroll-snap-align:start}
+.ci{flex-direction:column;gap:4px;padding:8px 10px;min-height:0;width:84px;text-align:center;position:relative}
+.ci .tx{width:100%}
+.ci b{font-size:13px}
+.ci .pv,.ci .ln{display:none}
+.invli{align-self:center}.invli .edit{margin:0!important;width:auto!important;padding:0 14px;color:#fff;white-space:nowrap}
+.ci .badge{position:absolute;top:2px;right:8px;font-size:11px;padding:0 6px}
+.empty-side{margin:0 12px 10px;font-size:13px}
+.head{padding:10px 14px;min-height:0}
+.chips{display:none}
+.panel{top:auto;left:0;width:100%;height:82%;transform:translateY(105%);border-radius:18px 18px 0 0}
+.row{max-width:92%}
+}
+</style>
+<aside class="panel" id="panel" aria-label="Culture coach"></aside>
+</div>
+<button class="scrim" id="scrim" aria-label="Close notes" data-act="close"></button>
+
+<style>
+.gate{position:fixed;inset:0;background:var(--side);color:#e7ecf3;display:flex;align-items:center;justify-content:center;z-index:50;padding:24px}
+.gate[hidden]{display:none}
+.gate .in{max-width:460px}
+.gate h2{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;color:#fff}
+.gate h2 span{background:linear-gradient(transparent 55%,#ffe14a 55% 88%,transparent 88%)}
+.gate p{color:#c9d2de;margin:0 0 10px}
+.gact{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.gact[hidden],#gfoot[hidden],#gcopied[hidden]{display:none}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;background:#ffe14a;color:#111;font-weight:800;text-decoration:none;border:0;font-size:16px}
+.gbtn:hover{background:#fff06e}
+.gbtn.alt{background:transparent;color:#fff;border:1px solid #33415a;font-weight:600}
+.gbtn.alt:hover{background:#1c2533}
+.demo{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0;font-size:17px;line-height:1.9;color:#fff}
+.modal{position:fixed;inset:0;background:rgba(5,10,20,.55);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal.on{display:flex}
+.card{background:var(--bg);border-radius:18px;width:min(560px,100%);max-height:100%;overflow-y:auto;padding:24px clamp(16px,4vw,28px)}
+.card h2{margin:0 0 4px;font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.card>p{margin:0 0 16px;color:var(--mute);font-size:15px}
+.fld{margin:0 0 18px;border:0;padding:0}
+.fld>label,.fld legend{display:block;font-weight:700;font-size:15px;margin-bottom:6px;padding:0}
+.fld .hint{font-size:13px;color:var(--mute);margin:-2px 0 8px}
+.fld input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px}
+.nats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;cursor:pointer;font-size:15px}
+.opt:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--bg));font-weight:600}
+.opt input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+.rng{display:grid;gap:4px}
+.rng input{width:100%;accent-color:var(--acc);height:28px}
+.rng .ends{font-size:13px}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px;align-items:center}
+.acts .err{margin-right:auto}
+.btn{min-height:44px;border-radius:12px;padding:0 18px;font-weight:700;border:1px solid var(--line);background:var(--bg)}
+.btn.pri{background:var(--mine);color:#fff;border-color:transparent}
+</style>
+<div class="gate" id="gate">
+  <div class="in">
+    <h2>Between the <span>Lines</span></h2>
+    <div class="demo"><span>Slide 4</span> <mark class="hl f-direct">is wrong</mark><span>.</span> <span>Otherwise</span> <mark class="hl f-warm">it’s ok</mark><span>.</span></div>
+    <p id="gmsg">Connecting to your team…</p>
+    <p id="gsub" style="font-size:14px;color:#93a0b3"></p>
+    <div class="gact" id="gact" hidden>
+      <a class="gbtn" href="https://claude.ai/login" target="_blank" rel="noopener">Sign in with Claude</a>
+      <a class="gbtn alt" href="https://claude.ai/artifact/MMEtPxu8Yo1ZTJWNXpVKkV" target="_blank" rel="noopener">I’ve signed in, open the chat</a>
+    </div>
+    <div class="gact" id="gro" hidden>
+      <button class="gbtn" type="button" data-act="copyreq">Copy access request</button>
+      <a class="gbtn alt" href="https://claude.ai/artifact/MMEtPxu8Yo1ZTJWNXpVKkV" target="_blank" rel="noopener">I’ve been given access, open again</a>
+    </div>
+    <p style="margin-top:22px"><button class="gbtn alt" type="button" data-act="trydemo">Just looking? Try the demo</button></p>
+    <p id="gcopied" hidden style="font-size:14px;color:#b6ef7a;margin-top:10px">Copied. Paste it to the person who shared this link with you.</p>
+    <p id="gfoot" hidden style="font-size:13px;color:#7f8ba0;margin-top:14px">No account yet? Signing up at claude.ai is free. Use the same email address your team invited, so you get access to this page.</p>
+  </div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="pf-t">
+  <form class="card" id="pf">
+    <h2 id="pf-t">Your profile</h2>
+    <p id="pf-p">Your colleagues see this too, so notes on your messages are written for them, and notes on theirs for you.</p>
+    <div class="fld"><label for="pf-name">Your name, as colleagues will see it</label><input type="text" id="pf-name" maxlength="60" autocomplete="name" required></div>
+    <fieldset class="fld"><legend>Nationality</legend><div class="nats" id="pf-nat"></div></fieldset>
+    <fieldset class="fld"><legend>Cultural identity: also shaped by</legend><p class="hint">Lived, studied or grew up somewhere else? Tick any that apply.</p><div class="nats" id="pf-also"></div></fieldset>
+    <div class="fld"><label for="pf-note">In your own words (optional)</label><input type="text" id="pf-note" maxlength="120" placeholder="e.g. Lithuanian, did my master's in Madrid"></div>
+    <div class="fld rng"><label for="pf-pref">When you get criticism, what are you used to?</label><input type="range" id="pf-pref" min="0" max="10" step="1"><div class="ends"><span>Wrapped gently</span><span>Said straight</span></div></div>
+    <div class="acts"><span class="err" id="pf-err"></span><button type="button" class="btn" data-act="pfclose" id="pf-cancel">Cancel</button><button class="btn pri" type="submit" id="pf-save">Save</button></div>
+  </form>
+</div>
+
+<div class="modal" id="gmodal" role="dialog" aria-modal="true" aria-labelledby="gm-t">
+  <form class="card" id="gm">
+    <h2 id="gm-t">New group</h2>
+    <p id="gm-p">Pick a name and who to invite. Everyone in the group gets coaching on each other's messages.</p>
+    <div class="fld"><label for="gm-name">Group name</label><input type="text" id="gm-name" maxlength="60" required placeholder="e.g. Product launch team"></div>
+    <fieldset class="fld"><legend>Members</legend><p class="hint" id="gm-hint">Only people who have joined this chat can be added.</p><div class="nats" id="gm-mem"></div></fieldset>
+    <div class="acts"><button type="button" class="btn" data-act="gleave" id="gm-leave" hidden>Leave group</button><button type="button" class="btn" data-act="gdelete" id="gm-del" hidden>Delete group</button><span class="err" id="gm-err"></span><button type="button" class="btn" data-act="gclose">Cancel</button><button class="btn pri" type="submit" id="gm-save">Create group</button></div>
+  </form>
+</div>
+
+<script>
+{
+const C={
+ DE:{a:'German',d:{fd:9,ctx:1,pr:3,rel:2,em:3,fo:6,time:1}},
+ JP:{a:'Japanese',d:{fd:1,ctx:9,pr:3,rel:7,em:2,fo:9,time:1}},
+ ES:{a:'Spanish',d:{fd:6,ctx:6,pr:7,rel:8,em:9,fo:3,time:7}},
+ US:{a:'American',d:{fd:4,ctx:2,pr:9,rel:6,em:6,fo:2,time:3}},
+ LT:{a:'Lithuanian',d:{fd:7,ctx:5,pr:2,rel:3,em:3,fo:5,time:4}}};
+const ORDER=['DE','JP','ES','US','LT'];
+const DIMS=[
+ {k:'fd',n:'Directness of criticism',s:'Criticism',lo:'Wrapped gently',hi:'Said straight'},
+ {k:'ctx',n:'Reading between the lines',s:'Meaning',lo:'Says it outright',hi:'Between the lines'},
+ {k:'pr',n:'Strength of praise',s:'Praise',lo:'Understated',hi:'Enthusiastic'},
+ {k:'rel',n:'Relationship before task',s:'Focus',lo:'Task first',hi:'Relationship first'},
+ {k:'em',n:'Emotional expressiveness',s:'Emotion',lo:'Reserved',hi:'Expressive'},
+ {k:'fo',n:'Formality and courtesy',s:'Tone',lo:'Casual',hi:'Formal'},
+ {k:'time',n:'Flexibility with time',s:'Time',lo:'Exact',hi:'Flexible'}];
+const FAM={direct:'Direct',indirect:'Indirect',warm:'Praise and warmth',tone:'Tone and formality',ai:'Claude’s notes'};
+const P=[
+ {re:/\b(?:is|are|was|were) (?:wrong|incorrect)\b/gi,f:'direct',l:'Blunt correction',d:'fd',s:'hi',m:"A plain statement of fact about the work. For a {S} colleague, naming an error directly is efficient and honest. It is not a judgement of you."},
+ {re:/\b(?:doesn'?t|don'?t|does not|do not|will not|won'?t) work\b/gi,f:'direct',l:'Blunt correction',d:'fd',s:'hi',m:"{N} is pointing at a concrete problem to fix. The plain wording is normal in {S} feedback and carries no extra anger."},
+ {re:/\b(?:is |are )?(?:also )?unclear\b|\btoo much (?:text|detail|information)\b|\btoo long\b/gi,f:'direct',l:'Direct critique',d:'fd',s:'hi',m:"An honest assessment, said without cushioning. In {S} style, clear criticism shows that someone read your work carefully."},
+ {re:/\b(?:please )?(?:fix|redo|change|correct) (?:this|that|it|them|the [a-z]+(?: [a-z]+)?)\b/gi,f:'direct',l:'Direct instruction',d:'fd',s:'hi',m:"A clear task with no softening. In {S} workplaces this is simply how requests sound; there is no irritation built in."},
+ {re:/^(?:hi|hello|morning|ok|okay)\.(?=\s|$)/gi,f:'direct',l:'Short and plain',d:'rel',s:'lo',m:"Just a greeting or an acknowledgement. {S} colleagues often keep messages short and get straight to the point."},
+ {re:/\byou (?:might|may) want to\b/gi,f:'indirect',l:'Request phrased as a suggestion',d:'fd',s:'lo',m:"{N} is asking you to do this. In {S} style, instructions are often wrapped as suggestions to keep things friendly."},
+ {re:/\bmaybe (?:consider|we could|you could)\b|\b(?:could|might) consider\b|\bperhaps\b/gi,f:'indirect',l:'Request phrased as a suggestion',d:'fd',s:'lo',m:"A polite way of steering you. From a {S} colleague, a 'maybe' like this is usually a real request or a clear preference."},
+ {re:/\bjust a (?:couple|few)(?: of)?(?: small| minor| quick)? (?:things|points|notes|comments)\b|\bquick thought\b/gi,f:'indirect',l:'Downplayed issues',d:'fd',s:'lo',m:"Cushioning words before criticism. The points that follow can be important: 'small' here is about tone, not size."},
+ {re:/\b(?:no pressure|not a big deal),? but\b/gi,f:'indirect',l:'Polite pressure',d:'fd',s:'lo',m:"The 'but' is the real message. {N} does care about this and expects it to happen."},
+ {re:/\bit'?d be (?:great|nice|awesome) (?:to|if)\b|\bit would be (?:great|nice) (?:to|if)\b/gi,f:'indirect',l:'A wish that is a deadline',d:'fd',s:'lo',m:"A friendly way to set an expectation. Treat what follows as the plan, not a nice-to-have."},
+ {re:/\b(?:may|might|would) be (?:a (?:little|bit) )?difficult\b|\bis (?:a (?:little|bit) )?difficult\b/gi,f:'indirect',l:'Possible hidden no',d:'ctx',s:'hi',m:"In {S} business culture, 'difficult' is often a polite way of saying no, or at least 'not in this form'."},
+ {re:/\b(?:we )?will consider(?: it)?(?: internally| carefully)?\b/gi,f:'indirect',l:'Possible hidden no',d:'ctx',s:'hi',m:"This often closes the topic politely. Don't count on a yes: the decision may already lean towards no."},
+ {re:/\bcheck with my (?:manager|boss|team)\b/gi,f:'indirect',l:'Decision made elsewhere',d:'ctx',s:'hi',m:"{N} can't commit alone. Decisions in {S} teams are often made together, so expect some time and avoid pushing."},
+ {re:/\b(?:a )?very interesting (?:idea|proposal|point)\b/gi,f:'indirect',l:'Polite acknowledgement',d:'ctx',s:'hi',m:"Courteous recognition of your effort, not agreement. The real message usually comes after 'however'."},
+ {re:/\bthank you (?:very much )?for your understanding\b/gi,f:'indirect',l:'Closing formula',d:'ctx',s:'hi',m:"Often signals that a decision is final and the topic is closed."},
+ {re:/\b(?:awesome|amazing|fantastic|incredible|brilliant|superb)(?: (?:work|job))?\b/gi,f:'warm',l:'Big praise',d:'pr',s:'hi',m:"Standard warmth in {S} feedback. It is sincere, but it doesn't mean there is nothing to fix. Listen for what comes next."},
+ {re:/\b(?:really |totally )?love (?:it|this|the direction|your work)\b|\bgreat (?:job|work|question|idea)\b|\bsuper helpful\b|\byou(?:'re| are) the best\b|\bperfecto\b/gi,f:'warm',l:'Big praise',d:'pr',s:'hi',m:"Friendly enthusiasm that is normal for {S} colleagues. Enjoy it, but don't read it as 'perfect, no changes'."},
+ {re:/\bnot bad\b/gi,f:'warm',l:'Quiet approval',d:'pr',s:'lo',m:"From a {S} colleague, 'not bad' is genuine praise. It means the work is good."},
+ {re:/\b(?:otherwise|the rest is|rest is) (?:it'?s |it is )?(?:ok|okay|fine|good)\b|\bthat is correct now\b|^good\./gi,f:'warm',l:'Quiet approval',d:'pr',s:'lo',m:"This is approval. {S} feedback rarely adds superlatives: 'fine' means you can move on."},
+ {re:/\bhow (?:was your weekend|is everything|are you)\b/gi,f:'warm',l:'Relationship first',d:'rel',s:'hi',m:"{N} is connecting with you before the task. In {S} teams, this is part of working well together, not a distraction."},
+ {re:/\b(?:let'?s )?grab (?:a )?coffee sometime\b|\bwe should catch up\b/gi,f:'warm',l:'Friendly formula',d:'rel',s:'hi',m:"A warm way to end the message. It may not be a concrete invitation: if you'd like to meet, suggest a time."},
+ {re:/\bdon'?t worry\b|\bwe (?:fix|solve|do) it together\b|\btranquil[oa]\b/gi,f:'warm',l:'Reassurance',d:'em',s:'hi',m:"Emotional support after the bad news. {N} is on your side and wants to solve it with you."},
+ {re:/\bsorry (?:for (?:my|the) late reply|to bother you)\b/gi,f:'tone',l:'Courtesy formula',d:'fo',s:'hi',m:"A standard polite phrase in {S} writing. It is courtesy, not a sign that something is wrong."},
+ {re:/\bif (?:it is|it'?s) not too much trouble\b|\bif possible\b/gi,f:'tone',l:'Courtesy formula',d:'fo',s:'hi',m:"Politeness around a request. {N} does want this to happen."},
+ {re:/\b(?:it'?s |it is |is )?a (?:disaster|nightmare|catastrophe)\b|\bwill hate it!*/gi,f:'tone',l:'Emotional emphasis',d:'em',s:'hi',m:"Strong words that show how much {N} cares. The problem is real, but in {S} style it is probably less dramatic than it sounds."},
+ {re:/\b(?:i am|i'm|im|we are|we're) (?:[a-z]+ )?(?:dis+ap+oint(?:ed)?|unhappy|not happy|frustrated|upset)\b/gi,f:'direct',l:'Openly stated frustration',d:'fd',s:'hi',m:"{N} is naming a feeling about the situation directly. In {S} style this is honest feedback about what happened, not a judgement of you as a person."},
+ {re:/\bdid you (?:forget|miss|not)\b|\byou (?:missed|forgot|didn'?t|did not|failed to)\b/gi,f:'direct',l:'Direct question about a slip',d:'fd',s:'hi',m:"A plain way of pointing out what went wrong. From a {S} colleague it is meant to clear things up, not to accuse."},
+ {re:/\b(?:(?:i|we|and) )?(?:will |'ll )?expect (?:more|better)(?: from you)?\b|\b(?:i|we) expect you to\b/gi,f:'direct',l:'Firm expectation',d:'fd',s:'hi',m:"{N} is stating clearly what they need next time. In {S} style, saying it plainly is a way of being fair, so there are no surprises later."},
+ {re:/\byou (?:must|need to|have to|should)\b/gi,f:'direct',l:'Direct instruction',d:'fd',s:'hi',m:"A clear instruction. {S} colleagues often phrase requests this way; it isn't meant as harsh."},
+ {re:/\b(?:to be honest|honestly|frankly|unfortunately)\b/gi,f:'direct',l:'Candour signal',d:'fd',s:'hi',m:"{N} is flagging that something candid follows. Read what comes next as the main point."},
+ {re:/\b(?:i am|i'm) (?:very |so |really |terribly |deeply )?sorry\b|\bi apologi[sz]e\b|\bplease accept my apolog(?:y|ies)\b/gi,f:'tone',l:'Careful apology',d:'fo',s:'hi',m:"A sincere, formal apology. In {S} culture taking responsibility this clearly is an important gesture of respect."},
+ {re:/\b(?:that was|it was) my (?:mistake|fault)\b|\bi should have\b/gi,f:'tone',l:'Taking responsibility',d:'fo',s:'hi',m:"{N} is owning the mistake openly. It is meant to restore trust; a warm acknowledgement is the expected answer."},
+ {re:/\bat your (?:earliest )?convenience\b|\bwhenever (?:it )?suits you\b/gi,f:'tone',l:'Courtesy formula',d:'fo',s:'hi',m:"A polite formula that leaves the choice to you. {N} still wants an answer soon."},
+ {re:/\b(?:could|can|would) (?:we|you) (?:please )?\w+/gi,f:'indirect',l:'Polite request',d:'fd',s:'lo',m:"A request phrased as a question to be polite. {N} is asking you to act, not offering an option."},
+ {re:/!{2,}/g,f:'tone',l:'Strong punctuation',d:'em',s:'hi',m:"Emphasis and energy. Common in {S} messages and not a sign of anger."},
+ {re:/\bma[ñn]ana\b|\blater\b|\bwhen you can\b|\bno rush\b|\bsoon\b/gi,f:'tone',l:'Flexible timing',d:'time',s:'hi',m:"A loose time reference. In {S} style it can mean 'today or tomorrow, roughly' rather than a fixed time."}];
+const LAND={
+ 'fd hi':"If you're used to {R} feedback, this can sound harsh or even personal. It is about the work, and in {S} style it shows they take it seriously.",
+ 'fd lo':"With {R} habits you might read this as optional or a minor remark. Treat it as a clear request.",
+ 'ctx hi':"{R} speakers tend to take words more literally, so this may sound like a 'maybe' or even a 'yes'. In {S} context it often means 'no' or 'not like this'.",
+ 'pr hi':"Next to {R} norms this can sound exaggerated or not quite sincere. It is normal warmth, and it doesn't mean the work is flawless.",
+ 'pr lo':"By {R} standards this may feel cool or lukewarm. From a {S} colleague it is real approval.",
+ 'rel hi':"With a {R} focus on the task this can feel like a detour. For {N} it is how trust is built, and skipping it may seem cold.",
+ 'rel lo':"This may feel abrupt, as if {N} is annoyed. In {S} style, short messages are neutral.",
+ 'em hi':"This may sound alarming or dramatic to you. In {S} style strong words show engagement; the issue is real but usually fixable.",
+ 'fo hi':"This may seem overly formal or apologetic to you. It is a courtesy formula, not a real apology or a sign of trouble.",
+ 'time hi':"You might take this as a firm time. In {S} style it often means 'roughly, soon'. Agree on a concrete time if it matters."};
+const TIPS={
+ 'fd hi':[["Separate the message from yourself: list the concrete points and fix them.","Answer just as plainly. A long apology can come across as unsure."],["Thanks, {N}. I'll fix those points and send the new version by tomorrow.","Understood. Which point should I fix first?"]],
+ 'fd lo':[["Treat each suggestion as a to-do unless they say it is optional.","Confirm what you will do, so nothing stays vague."],["Thanks, {N}! I'll take care of it and update you by Friday.","Good points. Just to confirm: should I do these before the release?"]],
+ 'ctx hi':[["Don't push for a yes in front of others; ask an open question in private.","Offer an option that makes it easier for them to say what would work."],["Thank you, {N}. What would make this work better for your team?","I understand. Would a smaller first step be easier for you?"]],
+ 'pr hi':[["Accept the praise briefly; you don't need to downplay it.","Look for the specific request that follows the compliment."],["Thanks a lot, {N}, glad you like it! I'll look at the points you mentioned.","Thank you! Which change matters most to you?"]],
+ 'pr lo':[["Take it as approval and move on.","If you want more detail, ask a specific question rather than for reassurance."],["Great, thanks {N}. I'll finalise it then.","Thanks. Anything you'd change before it goes out?"]],
+ 'rel hi':[["Answer the personal part in a line or two, then move to the task.","Mirror their warmth a little: it pays off in cooperation."],["Hi {N}! Nice and relaxed, thanks. And yours? Happy to sort this out together.","Thanks, {N}! Coffee sounds good. How about Thursday?"]],
+ 'rel lo':[["Don't read emotion into short messages; react to the content.","Keep your answer short and concrete too."],["Thanks, {N}. Will do.","Got it. I'll send the update today."]],
+ 'em hi':[["Match their energy a little, then steer to concrete next steps.","Ask what exactly must change, so strong words turn into a list."],["Oh no! Let's fix it, {N}. Which parts matter most?","Thanks for flagging! Can we go through the main problems on a quick call?"]],
+ 'fo hi':[["Reply warmly and politely; there is no need to reassure them.","Keep a similar level of courtesy in your answer."],["Thank you for your message, {N}. No problem at all.","Thank you, {N}. Please let me know if I can help in any way."]],
+ 'time hi':[["Propose a concrete time in a friendly way.","Build in a buffer if your own deadline depends on it."],["Sounds good, {N}! Shall we say 15:00 today?","Perfect. Could you send it by tomorrow noon? I need it for my next step."]]};
+const SEND={
+ 'fd hi':"may sound harsh to {N}. Start with what works, then frame the issue as a question: 'Could we look at…?'",
+ 'fd lo':"{N} may read this as optional. Say clearly what you need and by when.",
+ 'ctx hi':"{N} may take this literally. If you mean no, say it kindly but clearly.",
+ 'pr hi':"{N} may discount strong praise. Make it specific: what exactly was good?",
+ 'pr lo':"may sound lukewarm to {N}. Add a clear positive, such as 'This is good work.'",
+ 'rel hi':"fine to keep, but {N} may want the point quickly. Put your request early.",
+ 'rel lo':"may feel abrupt to {N}. Add a greeting and a line of warmth.",
+ 'em hi':"{N} may read this as alarm. Add what exactly is wrong and the next step.",
+ 'fo hi':"{N} may find this overly formal. Shorter is fine.",
+ 'time hi':"{N} may want a concrete time. Name a day and an hour."};
+const COLS=['#2f55ff','#d9472b','#c2185b','#d98a00','#0a8a5a','#7b3fe4','#0a7f99','#b5476b','#5c7a12','#c0562b'];
+const KEEP=300,REVKEEP=40,MAXSUB=58;
+
+/* ---------- state ---------- */
+let db=null,USER=null,ME=null,canWrite=true,isOwner=false,realOwner=false;
+const PROF={},NAMES={},OUT={},IN={},PEND={},SUBS={},STALE={};
+let READS={},readsLoaded=false,profLoaded=false,onboarding=false;
+const S={active:null,sel:null,busy:{},err:{},adapt:null,ai:{}};
+try{S.ai=JSON.parse(localStorage.getItem('btl-ai')||'{}')||{}}catch(e){}
+const saveAI=()=>{try{const k=Object.keys(S.ai);if(k.length>200)for(const x of k.slice(0,k.length-200))delete S.ai[x];localStorage.setItem('btl-ai',JSON.stringify(S.ai))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fill=(s,o)=>s.replace(/\{([SRN])\}/g,(_,k)=>o[k]||'');
+const flag=k=>`<i class="fl fl-${k}" aria-hidden="true"></i>`;
+const nameOf=id=>(PROF[id]&&PROF[id].name)||NAMES[id]||(id===ME?'You':'Someone');
+const firstOf=id=>nameOf(id).split(/\s+/)[0]||'Someone';
+const colOf=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return COLS[h%COLS.length]};
+const initial=id=>esc((nameOf(id).trim()[0]||'?').toUpperCase());
+function cleanProf(d){if(!d||!C[d.nat])return null;const also=Array.isArray(d.also)?[...new Set(d.also.filter(k=>C[k]&&k!==d.nat))].slice(0,4):[];const pref=typeof d.pref==='number'&&d.pref>=0&&d.pref<=10?d.pref:null;return {demo:d.demo===true,role:typeof d.role==='string'?d.role.slice(0,60):'',name:typeof d.name==='string'?d.name.trim().slice(0,60):'',nat:d.nat,also,note:typeof d.note==='string'?d.note.slice(0,120):'',pref}}
+function cleanMsgs(a){return Array.isArray(a)?a.filter(m=>m&&typeof m.id==='string'&&typeof m.text==='string'&&typeof m.ts==='number').map(m=>{const o={id:m.id.slice(0,40),text:m.text.slice(0,4000),ts:m.ts};const r=m.rev&&typeof m.rev==='object'?cleanRev(m.rev,o.text):null;if(r)o.rev=r;return o}):[]}
+function dimsOf(p){const b=C[p.nat].d,o={};for(const D of DIMS){let v=b[D.k];if(p.also.length){const a=p.also.reduce((s,k)=>s+C[k].d[D.k],0)/p.also.length;v=v*.7+a*.3}if(D.k==='fd'&&p.pref!=null)v=p.pref;o[D.k]=Math.round(v*10)/10}return o}
+function analyze(t,Sd,Rd){const o=[];for(const p of P){p.re.lastIndex=0;let m;while((m=p.re.exec(t))){if(!m[0]){p.re.lastIndex++;continue}const g=p.s==='hi'?Sd[p.d]-Rd[p.d]:Rd[p.d]-Sd[p.d];if(g>=3)o.push({a:m.index,b:m.index+m[0].length,p,g})}}
+ o.sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));const r=[];let e=-1;for(const x of o)if(x.a>=e){r.push(x);e=x.b}return r}
+function convo(id){const mine=(OUT[id]||[]).map(m=>({...m,from:'me'})),pend=(PEND[id]||[]).filter(p=>!mine.some(m=>m.id===p.id)).map(m=>({...m,from:'me'}));
+ return [...mine,...pend,...(IN[id]||[]).map(m=>({...m,from:'them'}))].sort((a,b)=>a.ts-b.ts)}
+const annsFor=(m,id)=>m.from==='them'&&PROF[id]&&PROF[ME]?analyze(m.text,dimsOf(PROF[id]),dimsOf(PROF[ME])):[];
+const unread=id=>(IN[id]||[]).filter(m=>m.ts>(READS[id]||0)).length;
+const lastTs=id=>{const c=convo(id);return c.length?c[c.length-1].ts:0};
+const others=()=>Object.keys(PROF).filter(id=>id!==ME).sort((a,b)=>lastTs(b)-lastTs(a)||nameOf(a).localeCompare(nameOf(b)));
+const fmtT=ts=>{const d=new Date(ts),n=new Date();const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return d.toDateString()===n.toDateString()?hm:d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+hm};
+const dayLabel=ts=>{const d=new Date(ts),n=new Date(),y=new Date();y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'Today':d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})};
+
+function marked(m,anns){const sp=anns.map((x,i)=>({a:x.a,b:x.b,cls:'f-'+x.p.f+(x.g>=5?' s2':''),k:m.id+'|'+i,l:x.p.l}));const ai=S.ai[m.id];
+ if(ai&&ai.notes)for(const n of ai.notes){const a=n.quote?m.text.indexOf(n.quote):-1;if(a<0)continue;const b=a+n.quote.length;if(sp.some(s=>a<s.b&&b>s.a))continue;sp.push({a,b,cls:'f-ai',k:'ai|'+m.id,l:n.label||'Claude'})}
+ sp.sort((x,y)=>x.a-y.a);let h='',i=0;for(const s of sp){h+=esc(m.text.slice(i,s.a))+`<mark class="hl ${s.cls}${S.sel===s.k?' on':''}" tabindex="0" role="button" data-k="${esc(s.k)}" title="${esc(s.l)}">${esc(m.text.slice(s.a,s.b))}</mark>`;i=s.b}return h+esc(m.text.slice(i))}
+function meter(D,them,me,col){const a=Math.min(them,me)*10,w=Math.abs(them-me)*10,g=Math.abs(them-me);
+ return `<div class="mr"><div class="ml"><b>${D.n}</b><span class="gap ${g>=5?'g2':g>=3?'g1':''}">${g>=5?'Big gap':g>=3?'Some gap':'Close'}</span></div><div class="track"><span class="seg" style="left:${a}%;width:${w}%"></span><i class="dot them" style="left:${them*10}%;--c:${col}"></i><i class="dot you" style="left:${me*10}%"></i></div><div class="ends"><span>${D.lo}</span><span>${D.hi}</span></div></div>`}
+
+/* ---------- render ---------- */
+function renderSide(){const p=PROF[ME];
+ $('me').innerHTML=`<p class="lab">Your profile</p><div class="who"><span class="av" style="--c:#3a475e">${initial(ME)}${p?flag(p.nat):''}</span><div><b>${esc(nameOf(ME))}</b><span class="nat">${p?C[p.nat].a+p.also.map(k=>' '+flag(k)).join(''):'Not set yet'}</span></div></div>${p&&p.note?`<p class="note">${esc(p.note)}</p>`:''}<button class="edit" data-act="profile">Edit profile</button>`;
+ $('mini').innerHTML=`${p?flag(p.nat):''} ${esc(firstOf(ME))}`;
+ const ids=others();let tot=0;
+ $('clist').innerHTML=ids.map(id=>{const q=PROF[id],c=convo(id),l=c[c.length-1],u=unread(id);tot+=u;const nm=nameOf(id),sp=nm.split(/\s+/);
+  return `<li><button class="ci${id===S.active?' on':''}${u?' unread':''}" data-c="${esc(id)}"><span class="av" style="--c:${colOf(id)}">${initial(id)}${flag(q.nat)}${online(id)?'<i class="on" title="Online"></i>':''}</span><span class="tx"><b>${esc(sp[0])}<span class="ln"> ${esc(sp.slice(1).join(' '))}</span>${q.demo?'<span class="dtag">Demo</span>':''}</b><span class="pv">${l?esc((l.from==='me'?'You: ':'')+l.text):C[q.nat].a+' · say hello'}</span></span>${u?`<span class="badge" title="${u} unread">${u}</span>`:''}</button></li>`}).join('');
+ $('sh').textContent=ids.length?`People (${ids.length})`:'People';
+
+ if(!ids.length&&profLoaded)$('clist').innerHTML=`<li class="empty-side"><p><b>No one else is here yet.</b></p><p>${isOwner?'Invite colleagues by email from the Share menu. They appear here once they open the link and set their profile.':'Colleagues appear here once the page’s owner invites them and they set their profile.'}</p></li>`;
+ if(profLoaded&&realOwner&&!PROF[DEMO_ID])$('clist').insertAdjacentHTML('beforeend',`<li class="invli"><button class="edit" style="margin:6px 2px 0;width:calc(100% - 4px);border-style:dashed" data-act="demo">+ Add demo account</button></li>`);
+ if(profLoaded)$('clist').insertAdjacentHTML('beforeend',`<li class="invli"><button class="edit" style="margin:6px 2px 0;width:calc(100% - 4px)" data-act="invite">+ Invite people</button></li>`);
+ if(profLoaded&&PROF[ME]){const gs=myGroups();for(const g of gs)if(gUnread(g))tot++;
+  $('clist').insertAdjacentHTML('afterbegin',`<li class="lh">Groups</li>`+gs.map(g=>{const G=GROUPS[g],u=gUnread(g),l=G.last;return `<li><button class="ci${S.active==='g:'+g?' on':''}${u?' unread':''}" data-g="${esc(g)}"><span class="av gav" style="--c:${gColor(g)}">${gInit(g)}</span><span class="tx"><b>${esc(G.name)}</b><span class="pv">${l?esc((l.from===ME?'You':firstOf(l.from))+': '+l.text):G.members.length+' members'}</span></span>${u?'<span class="badge">new</span>':''}</button></li>`}).join('')+`<li class="gnli"><button class="edit" style="margin:2px 2px 8px;width:calc(100% - 4px)" data-act="gnew">+ New group</button></li><li class="lh">People${ids.length?` (${ids.length})`:''}</li>`);$('sh').style.display='none'}
+ document.title=(tot?`(${tot}) `:'')+'Between the Lines'}
+function renderHead(){const id=S.active;if(isG(id))return renderHeadG(id);
+ if(!id||!PROF[id]){$('head').innerHTML=`<div class="tx"><h2>${others().length?'Pick someone to chat with':'Waiting for colleagues'}</h2><div class="sub">Messages from people with another cultural background get highlighter notes written for you.</div></div>`;return}
+ const q=PROF[id],me=PROF[ME]?dimsOf(PROF[ME]):null,cd=dimsOf(q),n=convo(id).reduce((s,m)=>s+annsFor(m,id).length+((S.ai[m.id]&&S.ai[m.id].notes.length)||0),0);
+ const diffs=me?DIMS.map(D=>({D,g:cd[D.k]-me[D.k]})).filter(x=>Math.abs(x.g)>=3).sort((x,y)=>Math.abs(y.g)-Math.abs(x.g)).slice(0,3):[];
+ $('head').innerHTML=`<span class="av" style="--c:${colOf(id)}">${initial(id)}${flag(q.nat)}${online(id)?'<i class="on"></i>':''}</span><div class="tx"><h2>${esc(nameOf(id))}</h2><div class="sub">${q.demo?'<span class="dtag">Demo account</span> doesn’t reply · ':''}${q.role?esc(q.role)+' · ':''}${typingTo(id)?'<b class="typ">typing…</b> · ':online(id)?'<span class="onl">online</span> · ':''}${C[q.nat].a}${q.also.length?' · also '+q.also.map(k=>C[k].a).join(', '):''}${q.note?' · '+esc(q.note):''}</div>${diffs.length?`<div class="chips">${diffs.map(x=>`<span class="chip">${x.D.s}: ${(x.g>0?x.D.hi:x.D.lo).toLowerCase()}</span>`).join('')}</div>`:''}</div><label class="relsel"><span>${esc(firstOf(id))} is your</span><select data-rel="${esc(id)}" aria-label="Relationship">${RELO.map(([k,l])=>`<option value="${k}"${relOf(id)===k?' selected':''}>${l.toLowerCase()}</option>`).join('')}</select></label><button class="ov livebtn" data-act="live" aria-pressed="${LIVE}" title="Claude reviews each message you receive as it arrives"><i></i>Live review ${LIVE?'on':'off'}</button><button class="ov" data-act="overview">Style match${n?` · ${n} note${n>1?'s':''}`:''}</button>`}
+function renderMsgs(stick){const id=S.active,box=$('msgs');if(isG(id))return renderMsgsG(id,stick);const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+ if(!id||!PROF[id]){box.innerHTML=`<div class="hello"><h3>${others().length?'Choose a colleague':'Invite your team'}</h3><p>${others().length?'Pick a person on the left to start or continue a conversation.':'Once colleagues open this page and set their nationality, you can message them here.'}</p></div>`;return}
+ const c=convo(id);let last='',h='';
+ if(STALE[id])h+=`<p class="day">This conversation may be out of date. Still trying to reach the latest messages.</p>`;
+ if(!c.length)h+=`<div class="hello"><h3>Say hello to ${esc(firstOf(id))}</h3><p>As you type, your draft is checked against ${esc(firstOf(id))}’s ${C[PROF[id].nat].a} style. Their replies get notes written for you.</p></div>`;
+ for(const m of c){const dl=dayLabel(m.ts);if(dl!==last){h+=`<p class="day">${esc(dl)}</p>`;last=dl}
+  if(m.from==='me'){h+=`<div class="row me${m.state?' pending':''}"><div class="bub">${esc(m.text)}</div><div class="meta">${m.state==='fail'?`<span class="err">Not sent. </span><button class="lnk" style="display:inline" data-retry="${esc(m.id)}">Try again</button>`:m.state?'Sending…':esc(fmtT(m.ts))}</div></div>`;continue}
+  const an=annsFor(m,id),ai=S.ai[m.id];
+  const flagged=ai&&(ai.gap||ai.notes.length);
+  h+=`<div class="row"><div class="bub">${marked(m,an)}</div>${coachCard(m,id,an,ai)}<div class="meta"><span>${esc(fmtT(m.ts))}</span>${an.length?`<span class="n">${an.length} note${an.length>1?'s':''}</span>`:''}<button class="lnk" data-ai="${esc(m.id)}">${S.busy[m.id]?'Claude is reviewing…':ai?'Claude’s read':LIVE&&Q.some(q=>q.mid===m.id)?'Waiting for review…':'Review with Claude'}</button>${S.err[m.id]?`<span class="err">${esc(S.err[m.id])}</span>`:''}</div></div>`}
+ if(typingTo(id))h+=`<div class="typing" aria-label="${esc(firstOf(id))} is typing"><i></i><i></i><i></i></div>`;
+ box.innerHTML=h;if(stick||atEnd)box.scrollTop=box.scrollHeight}
+function coachCard(m,id,an,ai){const c=coachFor(m,id);if(!c)return '';const q=PROF[id],nm=firstOf(id),ctx={S:C[q.nat].a,R:C[PROF[ME].nat].a,N:nm},col=colOf(id);
+ const sd=dimsOf(q),rd=dimsOf(PROF[ME]),D=DIMS[0],gfd=Math.abs(sd.fd-rd.fd);
+ const mean=ai?ai.summary:fill(c.mean,ctx),land=ai&&ai.notes[0]?ai.notes[0].landing:fill(c.land,ctx);
+ const tips=(ai&&ai.notes.length?ai.notes.map(n=>n.tip).filter(Boolean).slice(0,2):[]).concat(c.tips.map(t=>fill(t,ctx))).slice(0,3);
+ const reps=(ai&&ai.replies.length?ai.replies:c.replies.map(r=>fill(r,ctx))).slice(0,2);
+ const gapTxt=ai&&ai.gap?'Cultural gap: '+esc(ai.gap):Math.abs(c.g)>=5?'Big style gap':Math.abs(c.g)>=3?'Some style gap':'Similar styles';
+ const more=ai?`data-k="ai|${esc(m.id)}"`:an.length?`data-k="${esc(m.id)}|0"`:'data-act="overview"';
+ return `<div class="coach${Math.abs(c.g)>=3||c.stakes||(ai&&ai.gap)?' warn':''}"><div class="ch"><b>${esc(c.label)} <span class="from">from your ${relName(relOf(id))}</span></b><span class="gc">${c.stakes?'Higher stakes · ':''}${gapTxt}</span></div>
+ <p><span class="cl">What ${esc(nm)} most likely means</span>${esc(mean)}</p>${c.type!=='plain'||ai?`<p><span class="cl">How it may land for you</span>${esc(land)}</p>`:''}<p><span class="cl">Hierarchy in ${esc(C[q.nat].a)} culture</span>${esc(relTip(id))}</p>
+ <div class="cm"><div class="ml"><b>Directness of criticism</b><span class="gap ${gfd>=5?'g2':gfd>=3?'g1':''}">${gfd>=5?'Big gap':gfd>=3?'Some gap':'Close'}</span></div><div class="track"><span class="seg" style="left:${Math.min(sd.fd,rd.fd)*10}%;width:${gfd*10}%"></span><i class="dot them" style="left:${sd.fd*10}%;--c:${col}"></i><i class="dot you" style="left:${rd.fd*10}%"></i></div><div class="ends"><span>Wrapped gently</span><span><i class="dot them" style="--c:${col};position:static;display:inline-block;width:10px;height:10px;margin:0 3px -1px 0"></i>${esc(nm)} · <i class="dot you" style="position:static;display:inline-block;width:10px;height:10px;margin:0 3px -1px 0"></i>you</span><span>Said straight</span></div></div>
+ ${tips.length?`<p class="cl">How to respond</p><ul>${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+ ${reps.length?`<div class="cr">${reps.map(r=>`<button class="rp" data-reply="${esc(r)}">${esc(r)}<small>Use this reply</small></button>`).join('')}</div>`:''}
+ <button class="cmore" ${more}>${ai?'Claude’s full notes':an.length?'Notes on highlighted phrases':'Compare your styles'} ›</button></div>`}
+function findMsg(mid){return S.active?conv(S.active).find(m=>m.id===mid):null}
+function renderPanel(){let id=S.active;const el=$('panel');
+ if(isG(id)&&S.sel!=='invite'){if(S.sel){const mid=S.sel.startsWith('ai|')?S.sel.slice(3):S.sel.split('|')[0];const m=conv(id).find(x=>x.id===mid);if(m&&m.by&&PROF[m.by])id=m.by;else S.sel=null}if(!S.sel)return renderPanelG(id)}
+ const head=(back,title,sub)=>`<div class="ph"><div>${back?'<button class="back" data-act="overview">‹ All notes</button>':''}${title?`<h2>${title}</h2>`:''}${sub?`<p class="sub">${sub}</p>`:''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>`;
+ const keyHtml=`<h3>Highlighter key</h3><div class="key">${Object.keys(FAM).map(f=>`<span class="f-${f}"><i></i>${FAM[f]}</span>`).join('')}</div>`;
+ const fine=`<p class="fine">Notes rest on broad tendencies drawn from cross-cultural research such as Erin Meyer’s <i>The Culture Map</i>; the Lithuanian profile is an estimate. People differ a lot within every culture, so read the notes as questions to keep in mind, not verdicts.</p>`;
+ if(S.sel==='invite'){el.innerHTML=head(!!(id&&PROF[id]&&PROF[ME]),'Invite your team',isOwner?'Only people you add can chat here.':'Only the page’s owner or an Editor can add people.')+`${isOwner?'':'<p>Ask the owner to follow these steps for your colleague, or send the message below to the owner first.</p>'}<ol style="padding-left:20px;margin:6px 0 0;display:grid;gap:8px">
+  <li>Open this page’s <b>Share</b> menu.</li>
+  <li>Add each colleague’s <b>email address</b>.</li>
+  <li>Set their access to <b>Editor</b> if they’re outside your Claude organisation, or <b>Contributor</b> if they’re in your Team or Enterprise organisation. Viewer and Commenter can only read.</li>
+  <li>Send the invitation, then send them the message below so they know what to do.</li></ol>
+  <h4>Message for your colleagues</h4><p style="font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;overflow-wrap:anywhere">${esc(INVITE)}</p>
+  <button class="aib" style="display:block" data-act="copyinv">Copy message</button><p class="fine" id="invok" style="margin-top:8px!important"></p>
+  <p class="fine">Editors can also change this page itself, so invite only people you trust. To check who has access, open the Share menu again.</p>${realOwner?`<h4>Demo account</h4><p>${PROF[DEMO_ID]?'Lucía (demo) is visible to everyone. Reset her messages to today, or remove her.':'Add Lucía, a demo Spanish colleague whose messages show every feature to everyone on the team.'}</p><button class="aib" style="display:block" data-act="demo">${PROF[DEMO_ID]?'Reset demo messages':'Add demo account'}</button>${PROF[DEMO_ID]?'<button class="back" data-act="undemo">Remove demo account</button>':''}`:''}`;return}
+ if(!id||!PROF[id]||!PROF[ME]){el.innerHTML=head(false,'Culture coach','')+`<p>Open a conversation to see how your communication styles compare. Highlighted phrases in your colleagues’ messages explain what they most likely mean and how to reply.</p>`+keyHtml+fine;return}
+ const q=PROF[id],cd=dimsOf(q),me=dimsOf(PROF[ME]),nm=firstOf(id),col=colOf(id),ctx={S:C[q.nat].a,R:C[PROF[ME].nat].a,N:nm},sel=S.sel;let h='';
+ if(sel&&sel.startsWith('ai|')){const m=findMsg(sel.slice(3)),ai=m&&S.ai[m.id];if(!ai){S.sel=null;return renderPanel()}
+  h=head(true,'Claude’s read',`On ${esc(nm)}’s message`)+`<p class="q" style="font-size:16px">“${esc(m.text)}”</p>${ai.gap?`<div class="tags"><span class="tag f-ai">Cultural gap</span><span class="sev">${esc(ai.gap)}</span></div>`:''}<h4>What ${esc(nm)} most likely means</h4><p>${esc(ai.summary)}</p>`+
+   (ai.notes.length?ai.notes.map(n=>`<h3><mark class="hl f-ai">${esc(n.quote)}</mark></h3><div class="tags"><span class="tag f-ai">${esc(n.label||'Note')}</span></div><h4>Meaning</h4><p>${esc(n.meaning)}</p><h4>How it may land for you</h4><p>${esc(n.landing)}</p><h4>How to respond</h4><p>${esc(n.tip)}</p>`).join(''):`<p style="margin-top:12px">Claude found nothing here that is likely to be misread.</p>`)+
+   (ai.replies.length?`<h4>Reply ideas</h4><div class="replies">${ai.replies.map(r=>`<button class="rp" data-reply="${esc(r)}">${esc(r)}<small>Use this reply</small></button>`).join('')}</div>`:'')+
+   `<p class="fine">Written by Claude from both profiles and the conversation. Check it against what you know about ${esc(nm)}.</p>`}
+ else if(sel){const [mid,i]=sel.split('|'),m=findMsg(mid),an=m?annsFor(m,id)[+i]:null;if(!an){S.sel=null;return renderPanel()}
+  const p=an.p,key=p.d+' '+p.s,D=DIMS.find(d=>d.k===p.d),T=TIPS[key];
+  h=head(true,'',`Note on ${esc(nm)}’s message`)+`<p class="q"><mark class="hl f-${p.f}">${esc(m.text.slice(an.a,an.b))}</mark></p><div class="tags"><span class="tag f-${p.f}">${esc(p.l)}</span><span class="sev ${an.g>=5?'s2':''}">${an.g>=5?'Likely to be misread':'Could be misread'}</span></div>
+  <h4>What ${esc(nm)} most likely means</h4><p>${esc(fill(p.m,ctx))}${(()=>{const R=ROLEX[famType[p.f]][relKey(relOf(id))];return R&&R[0]?' '+esc(fill(R[0],ctx)):''})()}</p><h4>How it may land for you</h4><p>${esc(fill(LAND[key],ctx))}</p>
+  <div class="legend"><span><i class="dot them" style="--c:${col}"></i>${esc(nm)}</span><span><i class="dot you"></i>You</span></div>${meter(D,cd[p.d],me[p.d],col)}
+  <h4>How to respond</h4><ul class="tips">${T[0].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+  <h4>Reply ideas</h4><div class="replies">${T[1].map(r=>{r=fill(r,ctx);return `<button class="rp" data-reply="${esc(r)}">${esc(r)}<small>Use this reply</small></button>`}).join('')}</div>
+  <button class="aib" data-ai="${esc(m.id)}">${S.busy[m.id]?'Claude is reading…':'Ask Claude about the whole message'}</button>`}
+ else{const notes=[];for(const m of convo(id)){annsFor(m,id).forEach((a,i)=>notes.push({m,a,i}));const A=S.ai[m.id];if(A)for(const n of A.notes)notes.push({m,ai:n})}const P0=PROF[ME];
+  h=head(false,`${esc(nm)} and you`,`${flag(q.nat)} ${C[q.nat].a} · ${flag(P0.nat)} ${C[P0.nat].a}${P0.also.length?' +'+P0.also.length:''}`)+
+  `<div class="relbox"><b>${esc(nm)} is your ${relName(relOf(id))}</b><p>${esc(relTip(id))}</p></div>`+(P0.nat===q.nat&&!P0.also.length&&!q.also.length?`<p>You share a cultural background, so most of ${esc(nm)}’s messages should read as intended.</p>`:'')+
+  `<div class="legend"><span><i class="dot them" style="--c:${col}"></i>${esc(nm)}</span><span><i class="dot you"></i>You</span></div>`+DIMS.map(D=>meter(D,cd[D.k],me[D.k],col)).join('')+
+  `<h3>In this chat</h3>`+(notes.length?`<ul class="nl">${notes.slice(-30).reverse().map(n=>n.ai?`<li><button class="nb" data-k="ai|${esc(n.m.id)}"><span><mark class="hl f-ai">${esc(n.ai.quote)}</mark></span><small>${esc(n.ai.label||'Claude’s note')} · from Claude’s review</small></button></li>`:`<li><button class="nb" data-k="${esc(n.m.id)}|${n.i}"><span><mark class="hl f-${n.a.p.f}">${esc(n.m.text.slice(n.a.a,n.a.b))}</mark></span><small>${esc(n.a.p.l)} · ${n.a.g>=5?'likely to be misread':'could be misread'}</small></button></li>`).join('')}</ul>`:`<p>No notes yet. When ${esc(nm)} writes something you might read differently, it is highlighted and listed here.</p>`)+keyHtml+fine}
+ el.innerHTML=h}
+function renderDraft(){const id=S.active,el=$('draft'),ta=$('ta'),t=ta.value;if(isG(id))return renderDraftG(id);$('abtn').disabled=false;
+ const ok=!!(id&&PROF[id]&&PROF[ME]&&canWrite);ta.disabled=!ok;$('sendBtn').disabled=!ok;$('abtn').disabled=!ok;
+ if(!canWrite){el.innerHTML=`<p class="ro">You can read this page but not send messages. Ask the page’s owner to give you Contributor access.</p>`;return}
+ if(!id||!PROF[id]){el.innerHTML='';ta.placeholder='Write a message';return}
+ const nm=firstOf(id);ta.placeholder=`Message ${nm}`;let h='';
+ if(t.trim()&&PROF[ME]){const an=analyze(t,dimsOf(PROF[ME]),dimsOf(PROF[id]));
+  h=an.length?`<h3>Before you send to ${esc(nm)}</h3><ul>${an.map(x=>`<li><mark class="hl f-${x.p.f}">${esc(t.slice(x.a,x.b))}</mark> ${esc(fill(SEND[x.p.d+' '+x.p.s],{N:nm}))}</li>`).join('')}</ul>`:`<p class="ok">Nothing here is likely to be misread by ${esc(nm)}.</p>`;const rs=relSend(id,an,t);if(rs)h+=`<p class="reltip">${esc(rs)}</p>`}
+ const A=S.adapt;if(A&&A.cid===id)h+=A.busy?`<div class="sug"><p>Claude is adapting your draft for ${esc(nm)}…</p></div>`:A.err?`<div class="sug"><p class="err">${esc(A.err)}</p></div>`:`<div class="sug"><p><b>Suggested for ${esc(nm)}:</b> ${esc(A.rewrite)}</p>${A.why?`<p style="color:var(--mute);font-size:13px">${esc(A.why)}</p>`:''}<button class="tb" data-act="use">Use this</button> <button class="tb" data-act="dismiss">Dismiss</button></div>`;
+ el.innerHTML=h}
+let rq=0,stickF=false;function render(stick){stickF=stickF||!!stick;cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{const s=stickF;stickF=false;renderSide();renderHead();renderMsgs(s);renderPanel();renderDraft()})}
+const _rh=renderHead,_rm=renderMsgs,_rd=renderDraft;
+
+const wide=()=>matchMedia('(min-width:1100px)').matches;
+const openP=()=>{$('panel').classList.add('open');if(!wide())$('scrim').classList.add('on')};
+const closeP=()=>{$('panel').classList.remove('open');$('scrim').classList.remove('on')};
+const INVITE='Hi! I’ve added you to Between the Lines, our team chat that flags phrases which might be read differently across cultures. Open this link and sign in to Claude with the email address I invited: https://claude.ai/artifact/MMEtPxu8Yo1ZTJWNXpVKkV The first time, you pick your nationality, then you can message anyone on the team.';
+function gate(msg,sub,signin,ro){if(DEMOMODE)return;$('gate').hidden=false;$('gmsg').textContent=msg;$('gsub').textContent=sub||'';$('gact').hidden=!signin;$('gfoot').hidden=!signin;$('gro').hidden=!ro;$('gcopied').hidden=true}
+const roGate=un=>gate(un?'You haven’t been invited to this chat yet.':'Your access only lets you read this chat.','Only people the owner invites can chat here. Ask them to add your email address in the page’s Share menu as an Editor (or a Contributor if you’re in the same Claude organisation). Then open the link again, signed in with that email, and you’ll go straight to the chat.',false,true);
+
+/* ---------- data ---------- */
+async function names(ids){if(!USER)return;try{const ps=await USER.profiles(ids);let ch=false;for(const id of ids){const n=ps&&ps[id]&&ps[id].name;if(n&&NAMES[id]!==n){NAMES[id]=n;ch=true}}if(ch)render();fillMyName()}catch(e){}}
+let nameFilled=false;function fillMyName(){if(DEMOMODE||nameFilled||!canWrite||!PROF[ME]||PROF[ME].name||!NAMES[ME])return;nameFilled=true;db.doc(`profiles/${ME}`).update({name:NAMES[ME].slice(0,60)}).catch(()=>{nameFilled=false})}
+const DEMO_ID='demo-lucia',DEMO_TEXTS=["Hola! How was your weekend? I hope you had some time to rest.", "Sorry for my late reply yesterday, I was in meetings all day. Perdón!", "Listen, about the client presentation... honestly the second half is a disaster, they will hate it!!", "But don't worry, we solve it together. Could you send me the slides later today? No rush, mañana is fine too.", "Also, the numbers on slide 3 are wrong and the structure is unclear. We need to change it before Friday.", "By the way, your summary from Monday was fantastic, really great work! You're the best.", "One more thing: the new timeline may be difficult for my team. Let's talk about it later, ok?"],DEMO_MIN=[0,1,6,7,9,10,14];
+async function makeDemo(){if(!realOwner)return;const t0=Date.now()-16*60000;
+ const msgs=DEMO_TEXTS.map((t,i)=>({id:'demo'+(i+1)+'-'+t0.toString(36),text:t,ts:t0+DEMO_MIN[i]*60000}));
+ try{await db.doc(`profiles/${DEMO_ID}`).set({name:'Lucía Fernández',demo:true,role:'Marketing lead, Madrid',nat:'ES',also:[],note:'Demo account: shows every feature',pref:null,updated:Date.now()});
+  await db.doc(`msgs/${DEMO_ID}/m/_all`).set({to:'_all',msgs,updated:Date.now()});
+  room?.emit('hello',{}).catch(()=>{});await refreshProfiles();S.active=DEMO_ID;S.sel=null;closeP();render(true);refreshIncoming(DEMO_ID)}
+ catch(e){alertBox('Couldn’t create the demo account. Try again in a moment.')}}
+async function removeDemo(){if(!realOwner)return;try{await db.doc(`msgs/${DEMO_ID}/m/_all`).delete();await db.doc(`profiles/${DEMO_ID}`).delete();delete PROF[DEMO_ID];delete IN[DEMO_ID];if(S.active===DEMO_ID)S.active=null;S.sel=null;render()}catch(e){alertBox('Couldn’t remove the demo account.')}}
+function alertBox(t){const el=$('invok');if(el)el.textContent=t}
+let DEMOMODE=false;
+const DEMO_PEOPLE=[
+ {id:'d-jake',n:'Jake Miller',c:'US',role:'Engineering manager, Austin',ago:50,msgs:["Hey! Awesome work on the dashboard, really love the direction you're taking.","Just a couple of small things: you might want to take another look at the loading time, and maybe consider adding tests before the release.","No pressure, but it'd be great to have that by end of day Friday. Let's grab coffee sometime!"],
+  pool:["Love it! Super helpful, thanks. Quick thought: you might want to double-check the numbers.","Great question! Let me find out and get back to you.","Totally get it. Not a big deal, but could you loop in the design team?"]},
+ {id:'d-lukas',n:'Lukas Becker',c:'DE',role:'Team lead, Berlin',ago:120,mine:["Hi Lukas, could you check my slides for Thursday when you have a minute?"],msgs:["Morning. I looked at your slides.","Slide 4 is wrong, the Q3 numbers are from the old report. The structure is also unclear and there is too much text.","Please fix this by tomorrow. Otherwise it's ok."],
+  pool:["Ok. Send me the new version when it's done.","No, this approach will not work. We need the numbers first.","Good. That is correct now."]},
+ {id:'d-yuki',n:'Yuki Tanaka',c:'JP',role:'Product owner, Tokyo',ago:200,mine:["Hi Yuki, I sent the proposal for the new onboarding flow. Can your team start next sprint?"],msgs:["Thank you very much for your proposal. Sorry for my late reply.","It is a very interesting idea. However, the timeline may be a little difficult for our team.","We will consider it internally and get back to you. Maybe we could discuss once more next week, if it is not too much trouble."],
+  pool:["Thank you for your understanding. I will check with my manager and get back to you.","I see. That might be a little difficult, but we will consider it.","I am very sorry to bother you, but could you please check the document once more?"]},
+ {id:'d-lucia',n:'Lucía Fernández',c:'ES',role:'Marketing lead, Madrid',ago:300,msgs:["Hola! How was your weekend?","Listen, about the campaign copy... honestly it's a disaster, the client will hate it!!","But don't worry, we fix it together. Let's have a call later, I send you my ideas mañana."],
+  pool:["Perfecto!! You're the best. We talk later, ok?","Ay, this is a nightmare, the client changed everything again!! But tranquilo, we fix it together.","How is everything? Listen, when you can, send me the file. No rush."]},
+ {id:'d-ruta',n:'Rūta Kazlauskienė',c:'LT',role:'Finance analyst, Vilnius',ago:400,mine:["Hi Rūta, I updated the budget file. Can you check it?"],msgs:["Hi. Checked the budget file.","Not bad. Two formulas don't work in sheet 3, fix them.","Rest is fine."],
+  pool:["Ok.","This part is wrong. Redo the second table.","Not bad. Send it to the client."]}];
+const DRP={};
+function startDemo(){if(DEMOMODE)return;DEMOMODE=true;db=null;ME='me';canWrite=true;realOwner=false;isOwner=false;
+ document.body.classList.add('demomode');$('dbar').hidden=false;$('gate').hidden=true;
+ const now=Date.now();
+ for(const c of DEMO_PEOPLE){PROF[c.id]={demo:false,role:c.role,name:c.n,nat:c.c,also:[],note:'',pref:null};
+  const t0=now-c.ago*60000;OUT[c.id]=(c.mine||[]).map((t,i)=>({id:c.id+'-me'+i,text:t,ts:t0-30*60000+i*60000}));
+  IN[c.id]=c.msgs.map((t,i)=>({id:c.id+'-'+i,text:t,ts:t0+i*60000}));PEERS.set(c.id,{})}
+ RELS={'d-jake':'manager','d-lukas':'colleague','d-yuki':'client','d-lucia':'colleague','d-ruta':'intern'};try{const r=JSON.parse(localStorage.getItem('btl-demo-rels')||'null');if(r&&typeof r==='object')Object.assign(RELS,r)}catch(e){}
+ {const g='demo-launch',t1=now-35*60000;GROUPS[g]={name:'Product launch',owner:'d-jake',members:[ME,'d-jake','d-yuki','d-lucia'],updated:t1+6*60000,last:null};
+  GLOCAL[g]=[{id:'g1',by:'d-jake',ts:t1,text:"Team, amazing progress this week! Just a couple of small things before launch: you might want to double-check the pricing page."},
+   {id:'g2',by:'d-yuki',ts:t1+3*60000,text:"Thank you, Jake. The launch date may be a little difficult for our team. We will consider it internally."},
+   {id:'g3',by:'d-lucia',ts:t1+6*60000,text:"Honestly the banner is a disaster!! But don't worry, we fix it together later."}];
+  GROUPS[g].last={from:'d-lucia',text:GLOCAL[g][2].text,ts:t1+6*60000}}
+ let sv=null;try{sv=JSON.parse(localStorage.getItem('btl-demo-prof')||'null')}catch(e){}
+ const sp=sv&&cleanProf(sv);if(sp)PROF[ME]=sp;
+ document.querySelector('.sample').textContent='Demo with sample colleagues. Your profile and messages stay in this browser only.';
+ profLoaded=true;readsLoaded=true;S.active=DEMO_PEOPLE[0].id;render(true);
+ if(!PROF[ME])openProfile(true);
+ (async()=>{try{const s=await window.claude?.use?.('sample');if(s){sample=s;document.body.classList.add('ai');if(PROF[ME])enqueue(S.active,recentIn(S.active,3));render()}}catch(e){}})()}
+function demoGroupReply(g){const G=GROUPS[g];if(!G)return;const mem=G.members.filter(x=>x!==ME&&DEMO_PEOPLE.some(c=>c.id===x));if(!mem.length)return;
+ const who=mem[Math.floor(Math.random()*mem.length)],c=DEMO_PEOPLE.find(x=>x.id===who),key='g:'+g;
+ setTimeout(()=>{PEERS.set(who,{typing:key,at:Date.now()});if(S.active===key)render(true)},700);
+ setTimeout(()=>{PEERS.set(who,{});const i=DRP[who]||0;DRP[who]=i+1;const ts=Date.now(),m={id:'gr'+ts.toString(36),text:c.pool[i%c.pool.length],ts,by:who};
+  (GLOCAL[g]||(GLOCAL[g]=[])).push(m);G.last={from:who,text:m.text.slice(0,200),ts};G.updated=ts;if(gCur===g)GMSG=GLOCAL[g].slice();enqueue(key,[m.id]);markRead();render(S.active===key)},2800)}
+function demoReply(id){const c=DEMO_PEOPLE.find(x=>x.id===id);if(!c)return;
+ setTimeout(()=>{PEERS.set(id,{typing:ME,at:Date.now()});if(S.active===id)render(true)},700);
+ setTimeout(()=>{PEERS.set(id,{});const i=DRP[id]||0;DRP[id]=i+1;const m={id:id+'-r'+Date.now().toString(36),text:c.pool[i%c.pool.length],ts:Date.now()};
+  IN[id]=(IN[id]||[]).concat([m]);enqueue(id,[m.id]);if(S.active===id)markRead();render(S.active===id)},2600)}
+const RELO=[['colleague','Colleague'],['manager','Manager'],['employee','Employee'],['subordinate','Subordinate'],['intern','Intern'],['client','Client']];
+let RELS={};
+const relOf=id=>RELS[id]&&RELO.some(r=>r[0]===RELS[id])?RELS[id]:'colleague';
+const relName=r=>(RELO.find(x=>x[0]===r)||RELO[0])[1].toLowerCase();
+const HIER={JP:'hi',ES:'hi',DE:'mid',LT:'mid',US:'lo'};
+const hier=id=>HIER[PROF[id].nat]||'mid';
+const RELTIP={
+ manager:{hi:"{N} is your manager, and in {S} workplaces hierarchy matters. Reply promptly and respectfully, thank them for feedback, and raise disagreement one-to-one rather than in a group.",mid:"{N} is your manager. Confirm clearly what you will do and by when; short, polite questions are welcome.",lo:"{N} is your manager, but {S} teams tend to be fairly flat. A friendly, casual reply is fine, and you can say openly if you see things differently."},
+ client:{hi:"{N} is your client. In {S} business culture courtesy is part of the service: open and close politely, thank them, and avoid jokes until they make one.",mid:"{N} is your client. Keep replies polite, clear and solution-focused, and confirm next steps in writing.",lo:"{N} is your client. {S} clients usually value a warm, quick, solution-focused reply more than formality."},
+ colleague:{hi:"{N} is your colleague. Even between peers, {S} colleagues value polite phrasing and some formality, so mirror their tone.",mid:"{N} is your colleague. As peers, you can match their level of directness.",lo:"{N} is your colleague. Between peers, {S} style is relaxed, so a friendly, informal tone works well."},
+ down:{hi:"{N} reports to you. In {S} culture people often won't raise problems with their boss directly, so ask open questions and invite concerns one-to-one.",mid:"{N} reports to you. Be clear about expectations and give reasons; your words carry extra weight.",lo:"{N} reports to you. {S} team members expect an approachable manager: be clear, explain why, and welcome pushback."},
+ intern:{hi:"{N} is your intern and, coming from {S} culture, may hesitate to ask questions or admit confusion. Check in proactively, give concrete next steps, and pair criticism with what went well.",mid:"{N} is your intern and may be unsure how direct to be with you. Make questions welcome, give concrete next steps, and pair criticism with what went well.",lo:"{N} is your intern. Coming from {S} culture they may speak up casually; that's normal, not disrespect. Give concrete next steps and pair criticism with what went well."}};
+const relKey=r=>r==='employee'||r==='subordinate'?'down':r;
+function relTip(id){const r=relOf(id);return fill(RELTIP[relKey(r)][hier(id)],{N:firstOf(id),S:C[PROF[id].nat].a})}
+const RELSEND={manager:{hi:"Writing to your manager: in {R} style hierarchy matters, so add a greeting, say please and thank you, and avoid sounding like an instruction.",mid:"Writing to your manager: make your point clearly and politely, and say what you need from them.",lo:"Writing to your manager: a friendly, direct note is fine in {R} style."},
+ client:{hi:"Writing to a {R} client: open and close politely, thank them, and avoid blunt wording.",mid:"Writing to a client: add a polite opening and one clear next step.",lo:"Writing to a {R} client: keep it warm, short and solution-focused."},
+ down:{hi:"Writing to someone who reports to you: your words weigh more, and in {R} culture they may not say if something is unclear, so invite questions.",mid:"Writing to someone who reports to you: your words weigh more. If this is criticism, add what went well and a clear next step.",lo:"Writing to someone who reports to you: be clear and explain why; {R} team members appreciate an open tone."},
+ intern:{hi:"Writing to your intern: soften criticism, add what went well, and invite questions; in {R} culture they may not ask on their own.",mid:"Writing to your intern: be concrete, add what went well, and invite questions.",lo:"Writing to your intern: be concrete and encouraging; a casual tone is fine."}};
+const isDirect=t=>P.some(p=>p.f==='direct'&&(p.re.lastIndex=0,p.re.test(t)))||CUE.crit.test(t);
+function relSend(id,an,t){const k=relKey(relOf(id));const T=RELSEND[k];let s=T?fill(T[hier(id)],{R:C[PROF[id].nat].a}):'';
+ const dir=t&&isDirect(t);
+ if(dir&&(k==='manager'||k==='client'))s+=` Criticising your ${relName(relOf(id))} this directly is riskier${hier(id)==='hi'?' in '+C[PROF[id].nat].a+' culture':''}: frame it as a question or a suggestion.`;
+ if(dir&&(k==='down'||k==='intern'))s+=' Your criticism carries extra weight from above: add what went well and one clear next step.';
+ return s.trim()}
+let relTimer=0;
+function setRel(id,r){if(!RELO.some(x=>x[0]===r))return;RELS[id]=r;
+ if(DEMOMODE){try{localStorage.setItem('btl-demo-rels',JSON.stringify(RELS))}catch(e){}}else saveState();
+ render()}
+function saveState(){if(!readsLoaded||!canWrite||!db||DEMOMODE)return;clearTimeout(relTimer);relTimer=setTimeout(()=>{db.doc(`data/users/${ME}/state`).set({reads:{...READS},rels:{...RELS}}).catch(()=>{})},1200)}
+/* ---------- groups ---------- */
+const GROUPS={},GPEND={},GLOCAL={};let GMSG=[],gUnsub=null,gCur=null,gEdit=null;
+const isG=k=>typeof k==='string'&&k.startsWith('g:');
+const gidOf=k=>k.slice(2);
+function cleanGroup(d){if(!d||typeof d.name!=='string'||!Array.isArray(d.members))return null;
+ return {name:d.name.slice(0,60),owner:typeof d.owner==='string'?d.owner:'',members:[...new Set(d.members.filter(x=>typeof x==='string'))].slice(0,40),updated:typeof d.updated==='number'?d.updated:0,last:d.last&&typeof d.last.text==='string'?{from:String(d.last.from||''),text:d.last.text.slice(0,200),ts:+d.last.ts||0}:null}}
+const myGroups=()=>Object.keys(GROUPS).filter(g=>GROUPS[g].members.includes(ME)).sort((a,b)=>(GROUPS[b].updated||0)-(GROUPS[a].updated||0));
+const gUnread=g=>{const G=GROUPS[g];return !!(G&&G.last&&G.last.from!==ME&&G.last.ts>(READS['g:'+g]||0))};
+const gMembers=g=>(GROUPS[g]?GROUPS[g].members:[]).filter(x=>x!==ME&&PROF[x]);
+function cleanGM(d,id){if(!d||typeof d.text!=='string'||typeof d.from!=='string')return null;return {id,text:d.text.slice(0,4000),ts:typeof d.ts==='number'?d.ts:Date.now(),by:d.from}}
+function conv(key){if(isG(key)){const g=gidOf(key);if(gCur!==g)return [];const ids=new Set(GMSG.map(m=>m.id));
+  return [...GMSG,...(GPEND[g]||[]).filter(p=>!ids.has(p.id))].map(m=>({...m,from:m.by===ME?'me':'them'})).sort((a,b)=>a.ts-b.ts)}
+ return convo(key).map(m=>m.from==='them'?{...m,by:key}:m)}
+const gColor=g=>COLS[[...g].reduce((s,c)=>(s*31+c.charCodeAt(0))>>>0,7)%COLS.length];
+const gInit=g=>esc(((GROUPS[g]&&GROUPS[g].name)||'#').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'#');
+function applyGroups(docs){for(const k in GROUPS)delete GROUPS[k];for(const d of docs){const G=cleanGroup(d.data());if(G)GROUPS[d.id]=G}
+ if(isG(S.active)&&!(GROUPS[gidOf(S.active)]&&GROUPS[gidOf(S.active)].members.includes(ME))){S.active=null;closeGroupMsgs()}render()}
+function watchGroups(){if(!db)return;db.collection('groups').where('members','array-contains',ME).onSnapshot(s=>applyGroups(s.docs),e=>{if(!e||e.code!=='revoked')setTimeout(watchGroups,5000)})}
+async function refreshGroups(){if(!db||DEMOMODE)return;try{const s=await db.collection('groups').where('members','array-contains',ME).get();applyGroups(s.docs)}catch(e){}}
+function closeGroupMsgs(){if(gUnsub)gUnsub();gUnsub=null;gCur=null;GMSG=[]}
+const gQuery=g=>db.collection(`gchat/${g}/m`).orderBy('ts','desc').limit(300);
+function applyGMsgs(g,docs){if(gCur!==g)return;const prev=new Set(GMSG.map(m=>m.id)),had=GMSG.length>0||gLoaded[g];gLoaded[g]=true;
+ GMSG=docs.map(d=>cleanGM(d.data(),d.id)).filter(Boolean).reverse();
+ const fresh=GMSG.filter(m=>m.by!==ME&&!prev.has(m.id)).map(m=>m.id);
+ enqueue('g:'+g,had?fresh:GMSG.filter(m=>m.by!==ME).slice(-3).map(m=>m.id));markRead();render(fresh.length>0||!had)}
+const gLoaded={};
+function openGroup(g){S.active='g:'+g;S.sel=null;S.adapt=null;
+ if(gCur!==g){closeGroupMsgs();gCur=g;
+  if(DEMOMODE)GMSG=(GLOCAL[g]||[]).slice();
+  else gUnsub=gQuery(g).onSnapshot(s=>applyGMsgs(g,s.docs),e=>{if(gCur===g&&(!e||e.code!=='revoked'))setTimeout(()=>{if(gCur===g){gUnsub=null;const c=g;gCur=null;openGroup(c)}},5000)})}
+ markRead();render(true)}
+async function refreshGroupMsgs(){if(!db||!gCur||DEMOMODE)return;const g=gCur;try{const s=await gQuery(g).get();applyGMsgs(g,s.docs)}catch(e){}}
+async function sendGroup(t){const g=gidOf(S.active),G=GROUPS[g];if(!G)return;const ts=Date.now();
+ if(DEMOMODE){const m={id:'gm'+ts.toString(36),text:t,ts,by:ME};(GLOCAL[g]||(GLOCAL[g]=[])).push(m);GMSG=GLOCAL[g].slice();G.last={from:ME,text:t.slice(0,200),ts};G.updated=ts;markRead();render(true);demoGroupReply(g);return}
+ const ref=db.collection(`gchat/${g}/m`).doc();const pm={id:ref.id,text:t,ts,by:ME,pending:true};(GPEND[g]||(GPEND[g]=[])).push(pm);render(true);
+ try{await ref.set({from:ME,text:t,ts});GPEND[g]=(GPEND[g]||[]).filter(x=>x!==pm);if(!GMSG.some(m=>m.id===pm.id)){GMSG.push({id:pm.id,text:t,ts,by:ME})}
+  room?.emit('ping',{g}).catch(()=>{});if(typeClear){clearTimeout(typeClear);lastType=0;room?.presence({typing:null}).catch(()=>{})}
+  db.doc(`groups/${g}`).update({last:{from:ME,text:t.slice(0,200),ts},updated:ts}).catch(()=>{});render()}
+ catch(e){pm.pending=false;pm.fail=true;if(e&&e.code==='invalid_argument')canWrite=false;render()}}
+function openGroupModal(g){gEdit=g||null;const G=g?GROUPS[g]:null,own=!G||G.owner===ME||realOwner;
+ $('gm-t').textContent=G?G.name:'New group';$('gm-save').textContent=G?'Save changes':'Create group';$('gm-err').textContent='';
+ $('gm-p').textContent=G?(own?'Rename the group or change who is in it.':'Only the person who created this group can change it. You can leave it.'):'Pick a name and who to invite. Everyone in the group gets coaching on each other’s messages.';
+ $('gm-name').value=G?G.name:'';$('gm-name').disabled=!own;$('gm-save').hidden=!own;
+ const ids=others().filter(id=>!(PROF[id]&&PROF[id].demo));
+ $('gm-mem').innerHTML=ids.length?ids.map(id=>`<label class="opt"><input type="checkbox" name="gmm" value="${esc(id)}"${G&&G.members.includes(id)?' checked':''}${own?'':' disabled'}>${flag(PROF[id].nat)} ${esc(nameOf(id))}</label>`).join(''):'<p class="hint">No one else has joined yet. Invite colleagues first.</p>';
+ $('gm-leave').hidden=!G;$('gm-del').hidden=!(G&&(G.owner===ME||realOwner));$('gmodal').classList.add('on');$('gm-name').focus()}
+$('gm').addEventListener('submit',async e=>{e.preventDefault();const name=$('gm-name').value.trim().slice(0,60);if(!name){$('gm-err').textContent='Give the group a name.';return}
+ const mem=[...document.querySelectorAll('input[name=gmm]:checked')].map(i=>i.value);if(!mem.length){$('gm-err').textContent='Add at least one person.';return}
+ const members=[ME,...mem.filter(x=>x!==ME)];$('gm-save').disabled=true;
+ try{if(gEdit){const G=GROUPS[gEdit];if(DEMOMODE){G.name=name;G.members=members}else await db.doc(`groups/${gEdit}`).update({name,members,updated:Date.now()});$('gmodal').classList.remove('on');render()}
+  else{const g=Date.now().toString(36)+Math.random().toString(36).slice(2,6),body={name,owner:ME,members,created:Date.now(),updated:Date.now(),last:null};
+   if(DEMOMODE){GROUPS[g]=cleanGroup(body);GLOCAL[g]=[]}else{await db.doc(`groups/${g}`).set(body);GROUPS[g]=cleanGroup(body);room?.emit('ping',{g}).catch(()=>{})}
+   $('gmodal').classList.remove('on');closeP();openGroup(g)}}
+ catch(err){$('gm-err').textContent=err&&err.code==='invalid_argument'?'You don’t have permission to do that.':'Couldn’t save. Try again.'}
+ $('gm-save').disabled=false});
+async function leaveGroup(){const g=gEdit,G=GROUPS[g];if(!G)return;const members=G.members.filter(x=>x!==ME);
+ try{if(DEMOMODE)delete GROUPS[g];else await db.doc(`groups/${g}`).update({members,updated:Date.now()});$('gmodal').classList.remove('on');if(S.active==='g:'+g){S.active=null;closeGroupMsgs()}delete GROUPS[g];render()}catch(e){$('gm-err').textContent='Couldn’t leave. Try again.'}}
+async function deleteGroup(){const g=gEdit;if(!GROUPS[g])return;
+ try{if(!DEMOMODE)await db.doc(`groups/${g}`).delete();delete GROUPS[g];$('gmodal').classList.remove('on');if(S.active==='g:'+g){S.active=null;closeGroupMsgs()}render()}catch(e){$('gm-err').textContent='Couldn’t delete. Try again.'}}
+const gTypers=key=>[...PEERS.entries()].filter(([id,p])=>p&&p.typing===key&&typeof p.at==='number'&&Date.now()-p.at<7000).map(([id])=>id);
+function renderHeadG(key){const g=gidOf(key),G=GROUPS[g];if(!G){$('head').innerHTML='';return}const mem=gMembers(g),ty=gTypers(key);
+ const n=conv(key).reduce((s,m)=>s+(m.from==='them'?annsFor(m,m.by).length+((S.ai[m.id]&&S.ai[m.id].notes.length)||0):0),0);
+ $('head').innerHTML=`<span class="av gav" style="--c:${gColor(g)}">${gInit(g)}</span><div class="tx"><h2>${esc(G.name)}</h2><div class="sub">${ty.length?`<b class="typ">${esc(ty.map(firstOf).join(', '))} typing…</b> · `:''}${G.members.length} members · ${mem.map(id=>`${flag(PROF[id].nat)} ${esc(firstOf(id))}`).join(', ')}</div></div><button class="ov" data-act="gedit">Members</button><button class="ov livebtn" data-act="live" aria-pressed="${LIVE}"><i></i>Live review ${LIVE?'on':'off'}</button><button class="ov" data-act="overview">Group styles${n?` · ${n} note${n>1?'s':''}`:''}</button>`}
+function renderMsgsG(key,stick){const box=$('msgs');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;const g=gidOf(key),G=GROUPS[g];
+ const c=conv(key);let last='',h='',prevBy='';
+ if(!c.length)h+=`<div class="hello"><h3>Say hello to ${esc(G?G.name:'the group')}</h3><p>As you type, your draft is checked against every member’s style. Their messages get notes written for you.</p></div>`;
+ for(const m of c){const dl=dayLabel(m.ts);if(dl!==last){h+=`<p class="day">${esc(dl)}</p>`;last=dl;prevBy=''}
+  if(m.from==='me'){prevBy='';h+=`<div class="row me${m.pending?' pending':''}"><div class="bub">${esc(m.text)}</div><div class="meta">${m.fail?'<span class="err">Not sent</span>':m.pending?'Sending…':esc(fmtT(m.ts))}</div></div>`;continue}
+  const sid=m.by,an=annsFor(m,sid),ai=S.ai[m.id],who=PROF[sid]?`<div class="gwho" style="color:${colOf(sid)}">${flag(PROF[sid].nat)} ${esc(nameOf(sid))} <span>· your ${relName(relOf(sid))}</span></div>`:'<div class="gwho">Former member</div>';
+  h+=`<div class="row">${prevBy!==sid?who:''}<div class="bub">${marked(m,an)}</div>${PROF[sid]?coachCard(m,sid,an,ai):''}<div class="meta"><span>${esc(fmtT(m.ts))}</span>${an.length?`<span class="n">${an.length} note${an.length>1?'s':''}</span>`:''}<button class="lnk" data-ai="${esc(m.id)}">${S.busy[m.id]?'Claude is reviewing…':ai?'Claude’s read':LIVE&&Q.some(q=>q.mid===m.id)?'Waiting for review…':'Review with Claude'}</button>${S.err[m.id]?`<span class="err">${esc(S.err[m.id])}</span>`:''}</div></div>`;prevBy=sid}
+ const ty=gTypers(key);if(ty.length)h+=`<div class="typing" aria-label="typing"><i></i><i></i><i></i></div>`;
+ box.innerHTML=h;if(stick||atEnd)box.scrollTop=box.scrollHeight}
+function renderPanelG(key){const g=gidOf(key),G=GROUPS[g],el=$('panel');if(!G||!PROF[ME]){el.innerHTML='';return}const me=dimsOf(PROF[ME]);
+ el.innerHTML=`<div class="ph"><div><h2>${esc(G.name)}</h2><p class="sub">${G.members.length} members · how each one’s style compares with yours</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>`+
+ gMembers(g).map(id=>{const d=dimsOf(PROF[id]),top=DIMS.map(D=>({D,g:d[D.k]-me[D.k]})).filter(x=>Math.abs(x.g)>=3).sort((a,b)=>Math.abs(b.g)-Math.abs(a.g)).slice(0,2);
+  return `<div class="relbox"><b style="color:${colOf(id)}">${flag(PROF[id].nat)} ${esc(nameOf(id))}</b> <label class="relsel" style="margin-left:6px"><span>your</span><select data-rel="${esc(id)}" aria-label="Relationship">${RELO.map(([k,l])=>`<option value="${k}"${relOf(id)===k?' selected':''}>${l.toLowerCase()}</option>`).join('')}</select></label>
+  <p>${top.length?top.map(x=>`${x.D.s}: ${(x.g>0?x.D.hi:x.D.lo).toLowerCase()} compared with you`).join(' · '):'A style close to yours.'}</p><p style="color:var(--mute)">${esc(relTip(id))}</p>${meter(DIMS[0],d.fd,me.fd,colOf(id))}</div>`}).join('')+
+ `<p class="fine">In a group, each message is coached from its sender’s culture and their relationship to you. Change a relationship here and the notes update.</p>`}
+function renderDraftG(key){const g=gidOf(key),el=$('draft'),ta=$('ta'),t=ta.value,mem=gMembers(g);const ok=!!(GROUPS[g]&&PROF[ME]&&canWrite);ta.disabled=!ok;$('sendBtn').disabled=!ok;$('abtn').disabled=true;
+ if(!ok){el.innerHTML='';return}ta.placeholder=`Message ${GROUPS[g].name}`;
+ if(!t.trim()){el.innerHTML='';return}
+ const hits={};for(const id of mem)for(const x of analyze(t,dimsOf(PROF[ME]),dimsOf(PROF[id]))){const k=x.a+':'+x.b+':'+x.p.l;(hits[k]||(hits[k]={x,ids:[]})).ids.push(id)}
+ const arr=Object.values(hits);let h=arr.length?`<h3>Before you send to the group</h3><ul>${arr.map(({x,ids})=>`<li><mark class="hl f-${x.p.f}">${esc(t.slice(x.a,x.b))}</mark> ${esc(fill(SEND[x.p.d+' '+x.p.s],{N:ids.map(firstOf).join(' and ')}))}</li>`).join('')}</ul>`:`<p class="ok">Nothing here is likely to be misread by anyone in the group.</p>`;
+ if(isDirect(t)){const up=mem.filter(id=>['manager','client'].includes(relOf(id))),dn=mem.filter(id=>['employee','subordinate','intern'].includes(relOf(id)));
+  if(up.length)h+=`<p class="reltip">${esc(up.map(firstOf).join(' and '))} ${up.length>1?'are':'is'} your ${up.length>1?'manager or client':relName(relOf(up[0]))}: criticism in front of the group is riskier. Consider raising it one-to-one, or frame it as a question.</p>`;
+  if(dn.length)h+=`<p class="reltip">${esc(dn.map(firstOf).join(' and '))} report${dn.length>1?'':'s'} to you: public criticism weighs more from above, especially in ${esc([...new Set(dn.map(id=>C[PROF[id].nat].a))].join(' and '))} culture${dn.length>1?'s':''}. Add what went well, or say it privately.</p>`}
+ el.innerHTML=h}
+const SIG={};
+const inPath=id=>PROF[id]&&PROF[id].demo?`msgs/${id}/m/_all`:`msgs/${id}/m/${ME}`;
+function applyIncoming(id,s){const list=s.exists?cleanMsgs((s.data()||{}).msgs):[];const sig=list.map(m=>m.id+(m.rev?'r':'')).join(',');
+ if(id in IN&&SIG[id]===sig)return;SIG[id]=sig;
+ const prev=(IN[id]||[]).length,had=id in IN,old=new Set((IN[id]||[]).map(m=>m.id));IN[id]=list;for(const m of list)if(m.rev&&!S.ai[m.id])S.ai[m.id]=m.rev;
+ if(had)enqueue(id,list.filter(m=>!old.has(m.id)).map(m=>m.id));else enqueue(id,list.filter(m=>Date.now()-m.ts<864e5).slice(-3).map(m=>m.id));
+ if(S.active===id)markRead();render(S.active===id&&list.length>prev)}
+function watchIncoming(id){if(SUBS[id]||Object.keys(SUBS).length>=MAXSUB)return;
+ const t=setTimeout(()=>{STALE[id]=true;if(S.active===id)renderMsgs()},10000);
+ SUBS[id]=db.doc(inPath(id)).onSnapshot(s=>{clearTimeout(t);if(!s.metadata.fromCache&&STALE[id])STALE[id]=false;applyIncoming(id,s)},
+  e=>{clearTimeout(t);delete SUBS[id];if(!e||e.code!=='revoked')setTimeout(()=>watchIncoming(id),5000)})}
+const fetching={};
+async function refreshIncoming(id){if(!db||!ME||fetching[id]||!PROF[id])return;fetching[id]=true;
+ try{const s=await db.doc(inPath(id)).get();STALE[id]=false;applyIncoming(id,s)}catch(e){}fetching[id]=false}
+async function refreshProfiles(){if(!db)return;try{const s=await db.collection('profiles').get();let ch=false;
+ for(const d of s.docs){const p=cleanProf(d.data());if(p&&JSON.stringify(PROF[d.id])!==JSON.stringify(p)){PROF[d.id]=p;ch=true}}
+ if(ch){const ids=Object.keys(PROF);names(ids);for(const id of ids)if(id!==ME)watchIncoming(id);render()}}catch(e){}}
+let tick=0;setInterval(()=>{if(!db||!ME||document.hidden)return;tick++;
+ if(S.active){if(isG(S.active))refreshGroupMsgs();else refreshIncoming(S.active)}
+ if(tick%5===0)refreshGroups();
+ if(tick%5===0)for(const id of Object.keys(PROF))if(id!==ME&&id!==S.active)refreshIncoming(id);
+ if(tick%10===0)refreshProfiles()},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db&&ME){for(const id of Object.keys(PROF))if(id!==ME)refreshIncoming(id);refreshProfiles()}});
+/* room: instant nudges, online status and typing */
+let room=null;const PEERS=new Map();
+async function startRoom(){try{room=await window.claude?.use?.('room')}catch(e){room=null}if(!room)return;
+ room.on('ping',msg=>{const d=msg.data;if(d&&typeof d.g==='string'&&!msg.isMe){refreshGroups();if(gCur===d.g)refreshGroupMsgs();return}if(d&&d.to===ME&&msg.by&&!msg.isMe){if(PROF[msg.by])refreshIncoming(msg.by);else refreshProfiles()}},()=>{});
+ room.on('hello',msg=>{if(!msg.isMe)refreshProfiles()},()=>{});
+ room.onPeers(ch=>{PEERS.clear();for(const p of ch.peers)if(p.by&&!p.isMe)PEERS.set(p.by,p.presence||{});renderSide();renderHead();renderMsgs()},()=>{});
+ room.presence({typing:null}).catch(()=>{})}
+const online=id=>PEERS.has(id);
+const typingTo=id=>{const p=PEERS.get(id);return !!(p&&p.typing===ME&&typeof p.at==='number'&&Date.now()-p.at<7000)};
+let lastType=0,typeClear=0;
+function noteTyping(){if(!room||!S.active)return;const n=Date.now();if(n-lastType>2000){lastType=n;room.presence({typing:S.active,at:n}).catch(()=>{})}
+ clearTimeout(typeClear);typeClear=setTimeout(()=>{lastType=0;room.presence({typing:null}).catch(()=>{})},4000)}
+setInterval(()=>{if(S.active&&PEERS.size)renderMsgs()},3000);
+async function boot(){
+ let u=null,d=null;
+ if(location.hash==='#demo'){startDemo();return}
+ try{[u,d]=await Promise.all([window.claude?.use?.('user'),window.claude?.use?.('db')])}catch(e){}
+ if(DEMOMODE)return;
+ if(d&&!u){roGate(true);return}
+ if(!d){gate('Sign in to chat with your team.','Sign in with your Claude account in the new tab, then press “I’ve signed in, open the chat”. Your name in the chat comes from that account.',true);return}
+ USER=u;db=d;
+ try{ME=await u.id()}catch(e){}
+ if(!ME){roGate(true);return}
+ try{const w=await u.can?.('data.write');if(w===false){canWrite=false;roGate();return}}catch(e){}
+ names([ME]);
+ try{realOwner=!!(await u.isOwner?.());isOwner=realOwner||!!(await u.canEdit?.())}catch(e){}
+ const slow=setTimeout(()=>gate('Still connecting…','Your team’s messages can’t be reached yet. Check your connection; this page keeps trying.'),10000);
+ startRoom();
+ db.collection('profiles').onSnapshot(s=>{
+  const ids=[];for(const k in PROF)delete PROF[k];
+  for(const doc of s.docs){const p=cleanProf(doc.data());if(p){PROF[doc.id]=p;ids.push(doc.id)}}
+  if(!s.metadata.fromCache){clearTimeout(slow);profLoaded=true;$('gate').hidden=true;
+   if(!PROF[ME]&&!onboarding)openProfile(true);fillMyName()}
+  else if(Object.keys(PROF).length){$('gate').hidden=true}
+  names(ids);for(const id of ids)if(id!==ME)watchIncoming(id);
+  if(S.active&&!isG(S.active)&&!PROF[S.active])S.active=null;
+  if(!S.active){const o=others();if(o.length)S.active=o.find(i=>unread(i))||o[0]}
+  render()},
+  e=>{clearTimeout(slow);gate('Couldn’t load your team.',e&&e.code==='revoked'?'Your access to this page changed. Reload it from the shared link.':'Something went wrong reaching the data. Reload the page to try again.')});
+ watchGroups();
+ db.collection(`msgs/${ME}/m`).onSnapshot(s=>{for(const k in OUT)delete OUT[k];
+  for(const doc of s.docs){const d0=doc.data()||{};OUT[doc.id]=cleanMsgs(d0.msgs)}
+  for(const k in PEND)PEND[k]=PEND[k].filter(p=>p.state==='fail'||!(OUT[k]||[]).some(m=>m.id===p.id));render()},()=>{});
+ try{const r=await db.doc(`data/users/${ME}/state`).get();const rl=r.exists?(r.data()||{}).rels:null;if(rl&&typeof rl==='object')for(const k in rl)if(typeof rl[k]==='string'&&!RELS[k])RELS[k]=rl[k];const rd=r.exists?(r.data()||{}).reads:null;if(rd&&typeof rd==='object')for(const k in rd)if(typeof rd[k]==='number')READS[k]=Math.max(READS[k]||0,rd[k])}catch(e){}
+ readsLoaded=true;render();
+ try{const s=await window.claude?.use?.('sample');if(s){sample=s;document.body.classList.add('ai');if(LIVE){for(const id in IN)enqueue(id,(IN[id]||[]).filter(m=>Date.now()-m.ts<864e5).slice(-3).map(m=>m.id));if(S.active)enqueue(S.active,recentIn(S.active,5))}render()}}catch(e){}}
+
+let readTimer=0;
+function markRead(){const id=S.active;if(!id||document.hidden)return;
+ if(isG(id)){const g=gidOf(id),G=GROUPS[g];const ts=Math.max(G&&G.last?G.last.ts:0,...conv(id).map(m=>m.ts));if(ts>(READS[id]||0)){READS[id]=ts;saveState()}return}const inc=IN[id]||[];const t=inc.length?inc[inc.length-1].ts:0;if(t<=(READS[id]||0))return;READS[id]=t;
+ saveState()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){markRead();render()}});
+
+let chain=Promise.resolve();
+function queueSend(id,msg){if(DEMOMODE){delete msg.state;(OUT[id]||(OUT[id]=[])).push({id:msg.id,text:msg.text,ts:msg.ts});render(true);demoReply(id);return}chain=chain.then(async()=>{const ref=db.doc(`msgs/${ME}/m/${id}`);let cur=[];
+  const s=await ref.get();if(s.exists)cur=cleanMsgs((s.data()||{}).msgs);
+  if(!cur.some(m=>m.id===msg.id))cur.push({id:msg.id,text:msg.text,ts:msg.ts});
+  await ref.set({to:id,msgs:trimRevs(cur.slice(-KEEP)),updated:Date.now()})}).then(()=>{room?.emit('ping',{to:id}).catch(()=>{});if(typeClear){clearTimeout(typeClear);lastType=0;room?.presence({typing:null}).catch(()=>{})}reviewOutgoing(id,msg)},e=>{msg.state='fail';
+  if(e&&e.code==='invalid_argument'){canWrite=false}
+  render()})}
+function send(){const ta=$('ta'),t=ta.value.trim(),id=S.active;
+ if(isG(id)){if(!t||!canWrite)return;ta.value='';grow();sendGroup(t.slice(0,4000));return}if(!t||!id||!PROF[id]||!canWrite)return;
+ const msg={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),text:t.slice(0,4000),ts:Date.now(),state:'pending'};
+ (PEND[id]||(PEND[id]=[])).push(msg);ta.value='';grow();S.adapt=null;render(true);queueSend(id,msg)}
+
+/* ---------- Claude ---------- */
+let sample=null;
+async function ask(prompt){if(typeof sample.json==='function')return await sample.json(prompt);const r=await sample(prompt);const t=r.text||'';return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}
+const prof=id=>{const p=PROF[id];return `${C[p.nat].a}${p.also.length?`, also shaped by ${p.also.map(k=>C[k].a).join(' and ')} culture`:''}${p.note?` (in their words: "${p.note}")`:''}`};
+const aiFail=e=>{if(e&&['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e.code)){document.body.classList.remove('ai');sample=null;Q.length=0}return e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':'Could not get a read right now.'};
+function reviewPrompt(reader,sender,text,hist){return `You are a cross-cultural workplace communication coach for young employees in international teams.
+The reader is ${prof(reader)}.
+The message below is from their colleague ${firstOf(sender)}, who is ${prof(sender)}.
+Workplace relationship: ${reader===ME?`the reader describes ${firstOf(sender)} as their ${relName(relOf(sender))}`:`the sender describes the reader as their ${relName(relOf(reader))}`}. Take hierarchy into account where the cultures treat it differently.
+Recent conversation, oldest first:
+${hist}
+
+Message to analyse:
+"""${text}"""
+
+Find up to 3 phrases in this message that the reader could interpret differently from how the sender meant them, given the two cultural backgrounds. Treat cultures as tendencies, not rules. If nothing is likely to be misread, return an empty notes list. Write plainly and kindly, for someone early in their career, and keep each field to one or two short sentences.
+Respond with JSON only, in this shape:
+{"summary":"one or two sentences: what the sender most likely means and wants","gap":"if the two backgrounds differ in a way that matters for THIS message, a short phrase naming the cultural gap, e.g. Praise style: enthusiastic vs understated; otherwise an empty string","notes":[{"quote":"exact substring copied from the message","label":"2 to 4 word label","meaning":"what the sender most likely means","landing":"how it may land for this reader","tip":"how to respond"}],"replies":["a reply the reader could send","a second, different reply"]}`}
+function cleanRev(r,text){if(!r||typeof r.summary!=='string')return null;
+ return {summary:r.summary.slice(0,400),gap:typeof r.gap==='string'?r.gap.slice(0,120):'',notes:(Array.isArray(r.notes)?r.notes:[]).filter(n=>n&&typeof n.quote==='string'&&n.quote&&text.includes(n.quote)).slice(0,3).map(n=>({quote:String(n.quote).slice(0,200),label:String(n.label||'').slice(0,60),meaning:String(n.meaning||'').slice(0,300),landing:String(n.landing||'').slice(0,300),tip:String(n.tip||'').slice(0,300)})),replies:(Array.isArray(r.replies)?r.replies:[]).slice(0,2).map(x=>String(x).slice(0,400))}}
+async function review(key,mid,open){const list=conv(key),m=list.find(x=>x.id===mid&&x.from==='them');if(!m)return;const id=m.by;if(!PROF[ME]||!PROF[id])return;
+ if(S.ai[mid]){if(open){S.sel='ai|'+mid;openP();renderMsgs();renderPanel()}return}
+ if(!sample||S.busy[mid])return;S.busy[mid]=true;S.err[mid]='';if(S.active===key)renderMsgs();
+ const hist=list.filter(x=>x.ts<=m.ts).slice(-8).map(x=>`${x.from==='me'?'Reader':firstOf(x.by)}: ${x.text}`).join('\n');
+ let rl=null;
+ try{const r=cleanRev(await ask(reviewPrompt(ME,id,m.text,hist)),m.text);if(!r)throw{};S.ai[mid]=r;saveAI();if(open){S.sel='ai|'+mid;openP()}}
+ catch(e){if(e&&e.code==='rate_limited')rl=e;else S.err[mid]=aiFail(e)}
+ S.busy[mid]=false;render();if(rl)throw rl}
+/* the sender's Claude also reviews each sent message from the recipient's side, so people whose own account can't run Claude still get live review */
+async function reviewOutgoing(id,msg){if(DEMOMODE||!sample||!LIVE||(PROF[id]&&PROF[id].demo)||!PROF[ME]||!PROF[id])return;
+ const hist=convo(id).filter(x=>x.ts<=msg.ts).slice(-8).map(x=>`${x.from==='me'?firstOf(ME):'Reader'}: ${x.text}`).join('\n');
+ let r=null;try{r=cleanRev(await ask(reviewPrompt(id,ME,msg.text,hist)),msg.text)}catch(e){aiFail(e);return}
+ if(!r)return;
+ chain=chain.then(async()=>{const ref=db.doc(`msgs/${ME}/m/${id}`);const s=await ref.get();if(!s.exists)return;
+  const cur=cleanMsgs((s.data()||{}).msgs);const t=cur.find(x=>x.id===msg.id);if(!t||t.rev)return;t.rev=r;
+  await ref.set({to:id,msgs:trimRevs(cur.slice(-KEEP)),updated:Date.now()})}).catch(()=>{})}
+const trimRevs=a=>a.map((m,i)=>i<a.length-REVKEEP&&m.rev?{id:m.id,text:m.text,ts:m.ts}:m);
+const ROLEX={
+ crit:{manager:["Coming from your manager, it is also a signal of what they expect from you next time.","Because it comes from your manager it can feel heavier than it is; it is about the task, not your position.","Reply soon, own the point and propose a concrete fix; ask for a short check-in if you need guidance.",["Thank you for the feedback, {N}. You're right; I'll fix it by tomorrow and check with you before sending.","Understood, {N}. Could we take five minutes so I get it right next time?"]],
+  client:["From a client, this is a service concern: they want to know it will be fixed.","It may feel like a complaint about you personally, but mostly they need reassurance and a plan.","Thank them, acknowledge the issue without excuses, and give a clear fix with a date.",["Thank you for letting us know, {N}. I'm sorry about this; we'll correct it and send the updated version by Friday.","Thanks for the clear feedback, {N}. Here is how we will fix it: …"]],
+  colleague:["Between peers, it is meant to help the shared work, not to rank you.","From a colleague it can feel like overstepping; in most teams it is simply collaboration.","Thank them and agree who does what next.",["Good catch, {N}, thanks. I'll update it; could you check it afterwards?","Thanks, {N}, fair point. I'll fix it today."]],
+  down:["Feedback going up to you takes courage; {N} is trusting you with a real concern.","As their manager you might feel challenged, but this is information you would otherwise not get.","Thank them for raising it, answer the substance, and say what you will change.",["Thanks for being open about this, {N}. You're right; I'll change how we handle it.","I appreciate you telling me, {N}. Let's talk it through tomorrow."]],
+  intern:["{N} is an intern pointing out a problem, which takes extra courage.","It may seem bold from an intern; encourage it rather than correct it.","Thank them first, then respond to the point; it sets the tone for future openness.",["Thanks for flagging this, {N}, that's helpful. I'll look into it.","Good that you said something, {N}. Let's fix it together."]]},
+ req:{manager:["From your manager, a request like this is effectively a task with priority.","It may sound like a suggestion, but your manager expects it done.","Confirm the deadline and when you will deliver; flag early if anything blocks you.",["Will do, {N}. You'll have it by Friday morning.","Sure, {N}. To confirm priorities: should this come before the report?"]],
+  client:["A client request carries business weight; a quick, clear confirmation builds trust.","It may read as casual, but the client is counting on a reliable answer.","Confirm in writing what you will deliver and when.",["Of course, {N}. We'll send it by Thursday.","Thank you, {N}. Noted; I'll confirm as soon as it's ready."]],
+  colleague:["A peer asking for help within the team.","It is a favour between equals, not an order.","Say yes with a time, or suggest when you can.",["Sure, {N}, I can do it this afternoon.","Happy to help, {N}. Is tomorrow morning OK?"]],
+  down:["{N} reports to you and is asking for something they need to do their work.","It may sound like a demand, but they likely depend on your answer to continue.","Answer quickly or say when you will; unblocking them is part of your role.",["Sure, {N}, I'll send it today.","Good question, {N}. Let me check and get back to you by noon."]],
+  intern:["{N} is an intern asking for something; they may have hesitated before asking.","A brief or awkward request from an intern usually means uncertainty, not rudeness.","Answer kindly and add a little context so they learn.",["Of course, {N}. Here it is, and here is why we do it this way: …","Sure, {N}. Ask any time."]]},
+ praise:{manager:["Recognition from your manager is worth noting; it is also useful for your development talks.","You may be tempted to downplay it; accepting it is more professional.","Thank them and, if useful, mention what you learned.",["Thank you, {N}, that means a lot. I learned a lot from this one.","Thanks, {N}! Happy to take on more work like this."]],
+  client:["A satisfied client: a good moment to strengthen the relationship.","It is sincere goodwill, not just politeness.","Thank them warmly and offer a next step.",["Thank you, {N}, glad it helped! Let me know if we can support you further.","Great to hear, {N}. Thanks for the smooth collaboration."]],
+  colleague:["Peer appreciation; it builds trust in the team.","It is meant plainly; no hidden agenda.","Thank them and share the credit where it is due.",["Thanks, {N}! Couldn't have done it without your input.","Thank you, {N}, that's kind."]],
+  down:["Praise for you from someone who reports to you: a sign the working relationship is good.","It is genuine, not flattery.","Thank them and give credit back to them or the team.",["Thanks, {N}! Great teamwork from you too.","Thank you, {N}. Your part made the difference."]],
+  intern:["{N} is an intern expressing appreciation; acknowledging it encourages them.","It is sincere and probably took some confidence to say.","Thank them and mention something they did well.",["Thanks, {N}! You've been a great help too.","Thank you, {N}. Keep it up!"]]},
+ apol:{manager:["An apology from your manager is a sign of respect for you.","It may feel awkward to receive; a gracious reply is all that is needed.","Accept graciously and move to the practical next step.",["Thank you, {N}, no problem at all. When would suit you instead?","Thanks for letting me know, {N}. Happy to reschedule."]],
+  client:["A client apologising shows they value the relationship.","Treat it lightly; reassurance matters more than the details.","Reassure them warmly and keep things easy.",["No problem at all, {N}. Shall we find another time?","Thank you, {N}, not a problem. Whenever suits you."]],
+  colleague:["A peer apology; they want to keep things good between you.","Accepting it simply is enough.","Accept it and move on.",["No worries, {N}! Let's find a new time.","All good, {N}. Thursday?"]],
+  down:["{N} is apologising to you as their manager and may be worried about how you will react.","Your reply will be read closely for signs of disappointment.","Reassure them first, then agree next steps; avoid adding criticism now.",["Thanks for letting me know, {N}. It happens; let's set a new time.","No problem, {N}. Thanks for owning it. Shall we meet tomorrow?"]],
+  intern:["An intern apologising is probably anxious about it.","Your reply will be read closely for signs of disappointment.","Reassure them clearly; mistakes are part of learning.",["No worries, {N}, it happens. Let's reschedule.","Thanks for telling me, {N}. All good; let's meet tomorrow."]]},
+ plain:{manager:["","","Reply within a reasonable time; managers notice responsiveness.",[]],client:["","","Reply promptly and politely.",[]],colleague:["","","",[]],down:["","","A short, warm reply keeps the door open.",[]],intern:["","","A short, warm reply keeps the door open.",[]]}};
+const STAKES={manager:1,client:1};
+const famType={direct:'crit',indirect:'req',warm:'praise',tone:'plain'};
+const TONE={
+ apol:{l:'Apology',d:'fo',
+  hi:["{N} is taking full responsibility and wants to repair things. In {S} culture a careful apology like this is sincere and important.","To you it may sound more formal or elaborate than needed; that is a sign of respect, not weakness.",["Accept the apology warmly before moving on to practical details.","A very short reply may feel cold to {N}; add one friendly line."],["Thank you, {N}, I appreciate it. No problem at all. Shall we find a new time this week?","Thanks for letting me know, {N}. These things happen. Does Thursday work for you?"]],
+  lo:["{N} is apologising in a short, casual way. It is sincere, even if brief.","If you are used to more formal apologies, this may feel light.",["Take the apology as genuine.","Move on to next steps."],["No worries, {N}. Let's find a new time.","Thanks, {N}. When suits you?"]],
+  eq:["{N} is apologising and wants to move forward.","This should read much as {N} meant it.",["Accept it and move to next steps."],["Thanks, {N}. Let's find a new time."]]},
+ crit:{l:'Criticism',d:'fd',
+  hi:["{N} is pointing out a problem plainly and wants it handled. In {S} style, saying it straight is normal and is about the situation, not about you.","Coming from a {R} background, this may feel harsher or more personal than {N} intended.",["Acknowledge the issue in one sentence, then say what you will do and by when.","Keep your reply calm and factual; a long apology can come across as unsure."],["You're right, {N}. That was my mistake. Next time I'll confirm a day before.","Thanks for telling me directly, {N}. Here's what I'll change so it doesn't happen again."]],
+  lo:["{N} is raising a concern gently. The issue probably matters more than the soft wording suggests.","With {R} habits you might read this as a small remark and move on.",["Treat it as a real concern and answer it explicitly.","Ask what would help most, so {N} doesn't have to say it twice."],["Thanks for raising this, {N}. I take it seriously. What would help most from my side?","I understand, {N}. I'll fix it and let you know when it's done."]],
+  eq:["{N} is giving feedback in a style close to yours, so you can take it at face value.","This should read much as {N} meant it.",["Answer the concrete points and say what you will do next."],["Thanks, {N}. I'll take care of it."]]},
+ req:{l:'Request',d:'fd',
+  lo:["{N} is asking you to do something, phrased politely. It is a real request, not an optional suggestion.","With {R} directness you might read it as optional.",["Confirm clearly that you will do it, and when.","If you can't, say so kindly and offer an alternative."],["Sure, {N}. I'll have it done by tomorrow.","Happy to, {N}. When do you need it by?"]],
+  hi:["{N} is asking directly. That is normal in {S} style and is not meant as rude.","It may sound abrupt or demanding to you.",["Respond to the request itself, not the tone.","Confirm what you will do and when."],["Will do, {N}. I'll send it by the end of the day.","Sure. One question first: …"]],
+  eq:["{N} is asking for something in a style close to yours.","This should read much as {N} meant it.",["Confirm what you will do and when."],["Sure, {N}. I'll do it today."]]},
+ praise:{l:'Praise',d:'pr',
+  hi:["{N} is pleased and says so warmly. In {S} style generous praise is normal; it doesn't mean there is nothing to improve.","Next to {R} norms it may sound exaggerated or not fully sincere.",["Thank them briefly; no need to downplay it.","Check whether a request follows the compliment."],["Thanks a lot, {N}, glad it helped!","Thank you, {N}! Anything you'd like me to change?"]],
+  lo:["{N} is genuinely satisfied. {S} colleagues praise sparingly, so this counts.","By {R} standards it may feel lukewarm.",["Take it as approval and move on.","Ask a specific question if you want more detail."],["Thanks, {N}. I'll finalise it then.","Thanks! Anything you'd change before it goes out?"]],
+  eq:["{N} is happy with your work.","This should read much as {N} meant it.",["Say thanks and carry on."],["Thanks, {N}!"]]},
+ plain:{l:'Message',d:'fd',eq:["A straightforward message from {N}.","Nothing here is likely to be misread.",[],[]]}};
+const CUE={apol:/\b(?:sorry|apolog|perd[oó]n|my (?:mistake|fault|bad)|i should have|won'?t happen again|forgive)/i,crit:/\b(?:disaster|nightmare|hate|dis+ap+oint|missed|forgot|wrong|mistake|problem|issue|late\b|fail|not (?:good|ok|okay|acceptable)|unacceptable|poor|expect (?:more|better)|should have|unfortunately|complain|concern|redo|fix|don'?t work)/i,praise:/\b(?:great|good job|well done|awesome|amazing|excellent|love|fantastic|perfect|nice work|brilliant|good work|not bad|thank you so much)/i,req:/\b(?:could you|can you|would you|could we|can we|please|need you to|let me know|reschedule|by (?:monday|tuesday|wednesday|thursday|friday|tomorrow|today|eod|end of))/i};
+function coachFor(m,id){if(!PROF[ME]||!PROF[id])return null;const sd=dimsOf(PROF[id]),rd=dimsOf(PROF[ME]);
+ const type=['apol','crit','praise','req'].find(k=>CUE[k].test(m.text))||'plain',T=TONE[type],g=type==='plain'?0:sd[T.d]-rd[T.d];
+ let v=type==='plain'?'eq':g>=3?'hi':g<=-3?'lo':'eq';if(!T[v])v='eq';const x=T[v];
+ const role=relKey(relOf(id)),R=ROLEX[type][role]||['','','',[]];
+ return {type,label:T.l,d:T.d,g,role,stakes:!!STAKES[role]&&(type==='crit'||type==='req'),mean:(x[0]+' '+R[0]).trim(),land:(x[1]+' '+R[1]).trim(),tips:[R[2],...x[2]].filter(Boolean),replies:R[3].length?R[3]:x[3]}}
+const aiRead=mid=>review(S.active,mid,true);
+let LIVE=true;try{LIVE=localStorage.getItem('btl-live')!=='0'}catch(e){}
+const Q=[];let qRun=false,pauseUntil=0;
+function enqueue(id,mids){if(!LIVE||!sample)return;for(const mid of mids)if(!S.ai[mid]&&!S.err[mid]&&!Q.some(q=>q.mid===mid))Q.push({id,mid});runQ()}
+const recentIn=(id,n)=>isG(id)?conv(id).filter(m=>m.from==='them').slice(-n).map(m=>m.id):(IN[id]||[]).slice(-n).map(m=>m.id);
+async function runQ(){if(qRun)return;qRun=true;
+ while(Q.length&&LIVE&&sample){const w=pauseUntil-Date.now();if(w>0){await new Promise(r=>setTimeout(r,Math.min(w,5000)));continue}
+  const i=Q.findIndex(x=>x.id===S.active),it=Q.splice(i>=0?i:0,1)[0];
+  try{await review(it.id,it.mid,false)}catch(e){pauseUntil=Date.now()+60000;Q.unshift(it)}}
+ qRun=false;render()}
+function setLive(on){LIVE=on;try{localStorage.setItem('btl-live',on?'1':'0')}catch(e){}if(on&&S.active)enqueue(S.active,recentIn(S.active,5));render()}
+async function aiAdapt(){const id=S.active,t=$('ta').value.trim();if(!sample||!t||!id||!PROF[ME])return;S.adapt={cid:id,busy:true};renderDraft();
+ const prompt=`Rewrite this draft message from a colleague who is ${prof(ME)} to ${firstOf(id)}, who is ${prof(id)}, (who is the writer's ${relName(relOf(id))}) so it keeps the same intent and facts and suits that relationship, but is unlikely to be misunderstood given ${firstOf(id)}'s likely communication style. Keep it short and natural, in the same language as the draft.
+Draft: """${t}"""
+Respond with JSON only: {"rewrite":"the adapted message","why":"one sentence on what you changed and why"}`;
+ try{const r=await ask(prompt);if(!r||typeof r.rewrite!=='string')throw{};S.adapt={cid:id,rewrite:r.rewrite,why:String(r.why||'')}}catch(e){S.adapt={cid:id,err:aiFail(e)}}renderDraft()}
+
+/* ---------- profile ---------- */
+function openProfile(first){onboarding=!!first&&canWrite;const p=PROF[ME]||{name:'',nat:'',also:[],note:'',pref:null};
+ $('pf-t').textContent=first?`Welcome${NAMES[ME]?', '+NAMES[ME].split(/\s+/)[0]:''}`:'Your profile';
+ $('pf-p').textContent=first?'Tell us where you come from. Notes on your colleagues’ messages are then written for you, and they see notes about yours. Your name comes from your Claude account.':'Your colleagues see this too, so notes on your messages are written for them, and notes on theirs for you.';
+ $('pf-cancel').hidden=onboarding;$('pf-err').textContent='';$('pf-note').value=p.note;$('pf-name').value=p.name||NAMES[ME]||'';
+ $('pf-nat').innerHTML=ORDER.map(k=>`<label class="opt"><input type="radio" name="nat" value="${k}"${p.nat===k?' checked':''} required>${flag(k)} ${C[k].a}</label>`).join('');
+ const also=()=>{const n=(document.querySelector('input[name=nat]:checked')||{}).value;const cur=[...document.querySelectorAll('input[name=also]:checked')].map(i=>i.value);const sel=cur.length?cur:p.also;
+  $('pf-also').innerHTML=ORDER.filter(k=>k!==n).map(k=>`<label class="opt"><input type="checkbox" name="also" value="${k}"${sel.includes(k)?' checked':''}>${flag(k)} ${C[k].a}</label>`).join('')};
+ $('pf-also').innerHTML='';also();$('pf-pref').value=p.pref!=null?p.pref:(p.nat?C[p.nat].d.fd:5);
+ $('pf-nat').onchange=()=>{also();$('pf-pref').value=C[document.querySelector('input[name=nat]:checked').value].d.fd};
+ $('modal').classList.add('on')}
+$('pf').addEventListener('submit',async e=>{e.preventDefault();const ni=document.querySelector('input[name=nat]:checked');if(!ni){$('pf-err').textContent='Choose your nationality.';return}
+ const nat=ni.value,pref=+$('pf-pref').value;
+ const nm0=$('pf-name').value.trim().slice(0,60);if(!nm0){$('pf-err').textContent='Add your name.';return}
+ const body={name:nm0,nat,also:[...document.querySelectorAll('input[name=also]:checked')].map(i=>i.value).filter(k=>k!==nat),note:$('pf-note').value.trim().slice(0,120),pref:pref===C[nat].d.fd?null:pref,updated:Date.now()};
+ if(!canWrite){$('pf-err').textContent='You have view-only access. Ask the page’s owner for Contributor access.';return}
+ $('pf-save').disabled=true;$('pf-err').textContent='';
+ if(DEMOMODE){body.updated=Date.now();PROF[ME]=cleanProf(body);try{localStorage.setItem('btl-demo-prof',JSON.stringify(body))}catch(e){}onboarding=false;$('modal').classList.remove('on');$('pf-save').disabled=false;S.sel=null;render(true);enqueue(S.active,recentIn(S.active,3));return}
+ try{await db.doc(`profiles/${ME}`).set(body);room?.emit('hello',{}).catch(()=>{});PROF[ME]=cleanProf(body);onboarding=false;$('modal').classList.remove('on');S.sel=null;render()}
+ catch(err){$('pf-err').textContent='Couldn’t save. Try again.';if(err&&err.code==='invalid_argument'){canWrite=false;onboarding=false;$('modal').classList.remove('on');roGate()}}
+ $('pf-save').disabled=false});
+$('gmodal').addEventListener('click',e=>{if(e.target.id==='gmodal')$('gmodal').classList.remove('on')});
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!onboarding)$('modal').classList.remove('on')});
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-g],[data-c],[data-k],[data-act],[data-reply],[data-ai],[data-retry]');if(!t)return;
+ if(t.dataset.g){closeP();openGroup(t.dataset.g);return}
+ if(t.dataset.c){closeGroupMsgs();S.active=t.dataset.c;S.sel=null;S.adapt=null;closeP();markRead();render(true);enqueue(S.active,recentIn(S.active,5));return}
+ if(t.dataset.k){S.sel=t.dataset.k;openP();renderMsgs();renderPanel();$('panel').scrollTop=0;return}
+ if(t.dataset.reply!=null){const ta=$('ta');if(ta.disabled)return;ta.value=t.dataset.reply;grow();renderDraft();if(!wide())closeP();ta.focus();return}
+ if(t.dataset.ai){aiRead(t.dataset.ai);return}
+ if(t.dataset.retry){const id=S.active,m=(PEND[id]||[]).find(x=>x.id===t.dataset.retry);if(m){m.state='pending';render();queueSend(id,m)}return}
+ const a=t.dataset.act;
+ if(a==='gnew'){openGroupModal(null);return}
+ if(a==='gedit'){if(isG(S.active))openGroupModal(gidOf(S.active));return}
+ if(a==='gclose'){$('gmodal').classList.remove('on');return}
+ if(a==='gleave'){leaveGroup();return}
+ if(a==='gdelete'){deleteGroup();return}
+ if(a==='trydemo'){try{location.hash='demo'}catch(e){}startDemo();return}
+ if(a==='demo'){makeDemo();return}
+ if(a==='undemo'){removeDemo();return}
+ if(a==='live'){setLive(!LIVE);return}
+ if(a==='invite'){S.sel='invite';openP();renderPanel();$('panel').scrollTop=0}
+ else if(a==='copyinv'){navigator.clipboard?.writeText(INVITE).then(()=>{$('invok').textContent='Copied.'},()=>{$('invok').textContent='Copy the text above by hand.'})}
+ else if(a==='overview'){S.sel=null;openP();renderMsgs();renderPanel();$('panel').scrollTop=0}
+ else if(a==='close')closeP();
+ else if(a==='copyreq'){const txt='Hi! Could you invite me to Between the Lines? In the page’s Share menu, add my email address as an Editor (or as a Contributor if we’re in the same Claude organisation). Thanks!';navigator.clipboard?.writeText(txt).then(()=>{$('gcopied').hidden=false},()=>{$('gsub').textContent=txt})}
+ else if(a==='profile'){if(db&&ME&&profLoaded)openProfile(!PROF[ME])}
+ else if(a==='pfclose'&&!onboarding)$('modal').classList.remove('on');
+ else if(a==='adapt')aiAdapt();
+ else if(a==='use'&&S.adapt){$('ta').value=S.adapt.rewrite;S.adapt=null;grow();renderDraft()}
+ else if(a==='dismiss'){S.adapt=null;renderDraft()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeP();if(!onboarding)$('modal').classList.remove('on')}
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('mark[data-k]')){e.preventDefault();e.target.click()}});
+const grow=()=>{const ta=$('ta');ta.style.height='';ta.style.height=Math.min(ta.scrollHeight,140)+'px'};
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-rel]');if(s)setRel(s.dataset.rel,s.value)});
+$('ta').addEventListener('input',()=>{grow();renderDraft();if($('ta').value.trim())noteTyping()});
+$('ta').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+$('cf').addEventListener('submit',e=>{e.preventDefault();send()});
+setInterval(()=>{if(S.active)renderMsgs()},60000);
+
+render(true);
+boot();
+}
+</script>
+</body>
+</html>
